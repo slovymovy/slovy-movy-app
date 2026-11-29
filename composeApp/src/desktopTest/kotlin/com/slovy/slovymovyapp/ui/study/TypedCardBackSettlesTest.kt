@@ -62,7 +62,9 @@ class TypedCardBackSettlesTest {
             }
             try {
                 for (frame in 0 until SETTLE_FRAMES + IDLE_FRAMES) {
-                    scene.render(frame * FRAME_NANOS)
+                    // Each frame comes back as a full-size image held in native memory, which the
+                    // garbage collector does not see filling up: left open, they starve the machine.
+                    scene.render(frame * FRAME_NANOS).close()
                     if (frame >= SETTLE_FRAMES) {
                         assertFalse(
                             scene.hasInvalidations(),
