@@ -389,11 +389,11 @@ class LearningE2ETest : BaseTest() {
                 variantKind = CardKind.WORD_TO_SOURCE_DEFINITION,
                 rating = Rating.AGAIN,
             )
-            assertFalse(env.intake.canContinueWithPendingFavoritesNow("en"), "failed review of a kept favorite pauses intake")
+            assertFalse(env.intake.canContinueWithPendingFavoritesNow("en", env.studyFormats.get(Language.ENGLISH).families), "failed review of a kept favorite pauses intake")
 
             env.favorites.remove(removed.senseId.toString(), Language.ENGLISH)
 
-            assertTrue(env.intake.canContinueWithPendingFavoritesNow("en"), "review of a removed favorite must not pause intake")
+            assertTrue(env.intake.canContinueWithPendingFavoritesNow("en", env.studyFormats.get(Language.ENGLISH).families), "review of a removed favorite must not pause intake")
             val result = env.intake.continueWithPendingFavoritesNow("en")
             assertTrue(result.cardsCreated > 0, "pending favorite activates once the failed word is removed")
             assertEquals(emptyList(), result.skipped, "nothing is skipped once the failed word is removed")
@@ -405,7 +405,7 @@ class LearningE2ETest : BaseTest() {
 
             env.addFavorite(removed)
 
-            assertFalse(env.intake.canContinueWithPendingFavoritesNow("en"), "re-adding the word counts its failed review again")
+            assertFalse(env.intake.canContinueWithPendingFavoritesNow("en", env.studyFormats.get(Language.ENGLISH).families), "re-adding the word counts its failed review again")
         }
     }
 
