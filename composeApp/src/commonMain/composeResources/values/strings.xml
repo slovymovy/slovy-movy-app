@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">practiced</string>
     <string name="stats_legend_missed">missed</string>
     <string name="stats_active_days_all_time">all-time active days</string>
-    <string name="stats_effort_section">This week's activity</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">card</item>
-        <item quantity="few">cards</item>
-        <item quantity="many">cards</item>
-        <item quantity="other">cards</item>
+    <string name="stats_activity_section">Activity</string>
+    <string name="stats_week_this">This week</string>
+    <string name="stats_week_last">Last week</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d week ago</item>
+        <item quantity="few">%1$d weeks ago</item>
+        <item quantity="many">%1$d weeks ago</item>
+        <item quantity="other">%1$d weeks ago</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Previous week</string>
+    <string name="stats_next_week">Next week</string>
+    <string name="stats_week_change_up">up %1$s from the week before</string>
+    <string name="stats_week_change_down">down %1$s from the week before</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">meaning saved</item>
+        <item quantity="few">meanings saved</item>
+        <item quantity="many">meanings saved</item>
+        <item quantity="other">meanings saved</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">card reviewed</item>
+        <item quantity="few">cards reviewed</item>
+        <item quantity="many">cards reviewed</item>
+        <item quantity="other">cards reviewed</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">meaning reviewed</item>
+        <item quantity="few">meanings reviewed</item>
+        <item quantity="many">meanings reviewed</item>
+        <item quantity="other">meanings reviewed</item>
+    </plurals>
+    <string name="stats_time_studied">studied</string>
+    <string name="stats_streak_section">Streak</string>
     <string name="duration_unit_minutes">min</string>
     <string name="duration_unit_hours">h</string>
-    <string name="stats_today_label">today</string>
-    <string name="stats_this_week_label">this week</string>
     <string name="stats_library_section">My vocabulary</string>
     <string name="list_detail_load_error">Couldn't load this list. Check your connection and try again.</string>
     <string name="list_detail_empty">No words from this list are available in the downloaded dictionary.</string>

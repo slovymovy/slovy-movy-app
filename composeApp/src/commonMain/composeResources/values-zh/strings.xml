@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">已练习</string>
     <string name="stats_legend_missed">未练习</string>
     <string name="stats_active_days_all_time">累计活跃天数</string>
-    <string name="stats_effort_section">本周学习情况</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">张卡片</item>
-        <item quantity="few">张卡片</item>
-        <item quantity="many">张卡片</item>
-        <item quantity="other">张卡片</item>
+    <string name="stats_activity_section">学习情况</string>
+    <string name="stats_week_this">本周</string>
+    <string name="stats_week_last">上周</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d 周前</item>
+        <item quantity="few">%1$d 周前</item>
+        <item quantity="many">%1$d 周前</item>
+        <item quantity="other">%1$d 周前</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">上一周</string>
+    <string name="stats_next_week">下一周</string>
+    <string name="stats_week_change_up">比前一周多 %1$s</string>
+    <string name="stats_week_change_down">比前一周少 %1$s</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">个释义已保存</item>
+        <item quantity="few">个释义已保存</item>
+        <item quantity="many">个释义已保存</item>
+        <item quantity="other">个释义已保存</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">张卡片已复习</item>
+        <item quantity="few">张卡片已复习</item>
+        <item quantity="many">张卡片已复习</item>
+        <item quantity="other">张卡片已复习</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">个释义已复习</item>
+        <item quantity="few">个释义已复习</item>
+        <item quantity="many">个释义已复习</item>
+        <item quantity="other">个释义已复习</item>
+    </plurals>
+    <string name="stats_time_studied">学习</string>
+    <string name="stats_streak_section">连续学习</string>
     <string name="duration_unit_minutes">分钟</string>
     <string name="duration_unit_hours">小时</string>
-    <string name="stats_today_label">今天</string>
-    <string name="stats_this_week_label">本周</string>
     <string name="stats_library_section">我的词汇量</string>
     <string name="list_detail_load_error">无法加载这个词单。请检查网络连接后重试。</string>
     <string name="list_detail_empty">已下载的词典里没有这个词单中的单词。</string>

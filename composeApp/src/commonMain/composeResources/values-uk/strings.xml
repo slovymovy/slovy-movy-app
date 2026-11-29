@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">заняття</string>
     <string name="stats_legend_missed">пропуск</string>
     <string name="stats_active_days_all_time">усього активних днів</string>
-    <string name="stats_effort_section">Активність за тиждень</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">картка</item>
-        <item quantity="few">картки</item>
-        <item quantity="many">карток</item>
-        <item quantity="other">картки</item>
+    <string name="stats_activity_section">Активність</string>
+    <string name="stats_week_this">Цей тиждень</string>
+    <string name="stats_week_last">Минулий тиждень</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d тиждень тому</item>
+        <item quantity="few">%1$d тижні тому</item>
+        <item quantity="many">%1$d тижнів тому</item>
+        <item quantity="other">%1$d тижня тому</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Попередній тиждень</string>
+    <string name="stats_next_week">Наступний тиждень</string>
+    <string name="stats_week_change_up">на %1$s більше, ніж тижнем раніше</string>
+    <string name="stats_week_change_down">на %1$s менше, ніж тижнем раніше</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">значення збережено</item>
+        <item quantity="few">значення збережено</item>
+        <item quantity="many">значень збережено</item>
+        <item quantity="other">значення збережено</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">картку повторено</item>
+        <item quantity="few">картки повторено</item>
+        <item quantity="many">карток повторено</item>
+        <item quantity="other">картки повторено</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">значення повторено</item>
+        <item quantity="few">значення повторено</item>
+        <item quantity="many">значень повторено</item>
+        <item quantity="other">значення повторено</item>
+    </plurals>
+    <string name="stats_time_studied">занять</string>
+    <string name="stats_streak_section">Серія</string>
     <string name="duration_unit_minutes">хв</string>
     <string name="duration_unit_hours">год</string>
-    <string name="stats_today_label">сьогодні</string>
-    <string name="stats_this_week_label">за тиждень</string>
     <string name="stats_library_section">Мій словниковий запас</string>
     <string name="list_detail_load_error">Не вдалося завантажити список. Перевірте з'єднання та спробуйте ще раз.</string>
     <string name="list_detail_empty">Слова з цього списку відсутні в завантаженому словнику.</string>

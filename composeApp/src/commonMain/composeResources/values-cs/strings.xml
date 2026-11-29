@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">procvičeno</string>
     <string name="stats_legend_missed">vynecháno</string>
     <string name="stats_active_days_all_time">aktivních dní celkem</string>
-    <string name="stats_effort_section">Aktivita tohoto týdne</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">karta</item>
-        <item quantity="few">karty</item>
-        <item quantity="many">karet</item>
-        <item quantity="other">karet</item>
+    <string name="stats_activity_section">Aktivita</string>
+    <string name="stats_week_this">Tento týden</string>
+    <string name="stats_week_last">Minulý týden</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">před %1$d týdnem</item>
+        <item quantity="few">před %1$d týdny</item>
+        <item quantity="many">před %1$d týdny</item>
+        <item quantity="other">před %1$d týdny</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Předchozí týden</string>
+    <string name="stats_next_week">Další týden</string>
+    <string name="stats_week_change_up">o %1$s více než předchozí týden</string>
+    <string name="stats_week_change_down">o %1$s méně než předchozí týden</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">uložený význam</item>
+        <item quantity="few">uložené významy</item>
+        <item quantity="many">uložených významů</item>
+        <item quantity="other">uložených významů</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">karta zopakována</item>
+        <item quantity="few">karty zopakovány</item>
+        <item quantity="many">karet zopakováno</item>
+        <item quantity="other">karet zopakováno</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">význam zopakován</item>
+        <item quantity="few">významy zopakovány</item>
+        <item quantity="many">významů zopakováno</item>
+        <item quantity="other">významů zopakováno</item>
+    </plurals>
+    <string name="stats_time_studied">učení</string>
+    <string name="stats_streak_section">Série</string>
     <string name="duration_unit_minutes">min</string>
     <string name="duration_unit_hours">h</string>
-    <string name="stats_today_label">dnes</string>
-    <string name="stats_this_week_label">tento týden</string>
     <string name="stats_library_section">Moje slovní zásoba</string>
     <string name="list_detail_load_error">Seznam se nepodařilo načíst. Zkontroluj připojení a zkus to znovu.</string>
     <string name="list_detail_empty">Ve staženém slovníku nejsou dostupná žádná slova z tohoto seznamu.</string>

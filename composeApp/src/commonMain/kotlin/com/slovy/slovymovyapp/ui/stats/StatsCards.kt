@@ -13,9 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -32,351 +30,18 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStage
-import com.slovy.slovymovyapp.i18n.ShortDuration
+import com.slovy.slovymovyapp.data.remote.LearnerLevel
 import com.slovy.slovymovyapp.ui.theme.AppSpacing
 import com.slovy.slovymovyapp.ui.theme.serifFontFamily
 import com.slovy.slovymovyapp.ui.theme.uiItalic
+import com.slovy.slovymovyapp.ui.word.MetaBadge
+import com.slovy.slovymovyapp.ui.word.colorsForLevel
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import slovymovyapp.composeapp.generated.resources.*
 
 @Composable
-internal fun EffortCard(state: StatsUiState) {
-    val todayCardsUnit = pluralStringResource(Res.plurals.stats_cards_unit, state.reviewsToday)
-    val weekCardsUnit = pluralStringResource(Res.plurals.stats_cards_unit, state.reviewsWeek)
-    val representativeCards = 1_000
-    val representativeMinutes = 5 * 60 + 53
-    val rowLayout = rememberEffortRowLayout(
-        cardsCounts = listOf(
-            formatCount(state.reviewsToday, state.isLoading),
-            formatCount(state.reviewsWeek, state.isLoading),
-            formatCount(representativeCards, isLoading = false),
-        ),
-        cardsUnits = listOf(
-            todayCardsUnit,
-            weekCardsUnit,
-            pluralStringResource(Res.plurals.stats_cards_unit, representativeCards),
-        ),
-        durations = listOf(
-            durationPlainText(state.minutesToday, state.isLoading),
-            durationPlainText(state.minutesWeek, state.isLoading),
-            durationPlainText(representativeMinutes, isLoading = false),
-        ),
-    )
-    StatsCard(
-        shape = RoundedCornerShape(16.dp),
-        padding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.mdPlus),
-    ) {
-        EffortRows(
-            rows = listOf(
-                EffortRowData(
-                    label = stringResource(Res.string.stats_today_label),
-                    cards = state.reviewsToday,
-                    cardsUnit = todayCardsUnit,
-                    minutes = state.minutesToday,
-                ),
-                EffortRowData(
-                    label = stringResource(Res.string.stats_this_week_label),
-                    cards = state.reviewsWeek,
-                    cardsUnit = weekCardsUnit,
-                    minutes = state.minutesWeek,
-                ),
-            ),
-            isLoading = state.isLoading,
-            layout = rowLayout,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-internal data class EffortRowData(
-    val label: String,
-    val cards: Int,
-    val cardsUnit: String,
-    val minutes: Int,
-)
-
-/**
- * Lays out the effort card's rows: a label on the left and the fixed-width value columns on the right.
- *
- * The value columns keep their measured widths, so the labels get whatever is left. When every word of
- * every label fits in that space, labels sit inline beside their values and wrap onto further lines as
- * needed. When any label has a word that would be clipped, which happens on narrow phones and larger
- * font scales with labels like "за неделю" or "questa settimana", all rows switch together to a
- * stacked form with the values below the label. One decision covers the whole card so the rows keep
- * the same structure, and no label is ever cut off.
- *
- * The layout relies on the default intrinsic measurements of `Layout`, which report the stacked
- * height; no ancestor queries intrinsics today.
- */
-@Composable
-internal fun EffortRows(
-    rows: List<EffortRowData>,
-    isLoading: Boolean,
-    layout: EffortRowLayout,
-    modifier: Modifier = Modifier,
-) {
-    val inlineGap = AppSpacing.md
-    val stackedGap = AppSpacing.xs
-    val rowSpacing = AppSpacing.md
-    val slots = rows.flatMap { row ->
-        listOf<@Composable () -> Unit>(
-            { EffortLabel(text = row.label) },
-            {
-                EffortValues(
-                    cards = row.cards,
-                    cardsUnit = row.cardsUnit,
-                    minutes = row.minutes,
-                    isLoading = isLoading,
-                    layout = layout,
-                )
-            },
-        )
-    }
-    Layout(contents = slots, modifier = modifier) { slotMeasurables, constraints ->
-        check(constraints.hasBoundedWidth) { "EffortRows needs a bounded width" }
-        val rowWidth = constraints.maxWidth
-        val inlineGapPx = inlineGap.roundToPx()
-        val stackedGapPx = stackedGap.roundToPx()
-        val rowSpacingPx = rowSpacing.roundToPx()
-        val loose = constraints.copy(minWidth = 0, minHeight = 0)
-        val labelMeasurables = slotMeasurables.filterIndexed { index, _ -> index % 2 == 0 }.map { it.single() }
-        val valuePlaceables = slotMeasurables.filterIndexed { index, _ -> index % 2 == 1 }
-            .map { it.single().measure(loose) }
-        val valuesWidth = valuePlaceables.maxOfOrNull { it.width } ?: 0
-        val inlineLabelWidth = rowWidth - valuesWidth - inlineGapPx
-        val stacked = labelMeasurables.any { label ->
-            label.minIntrinsicWidth(constraints.maxHeight) > inlineLabelWidth
-        }
-        val labelMaxWidth = if (stacked) rowWidth else inlineLabelWidth
-        val labelPlaceables = labelMeasurables.map { it.measure(loose.copy(maxWidth = labelMaxWidth)) }
-        val rowHeights = labelPlaceables.zip(valuePlaceables) { label, values ->
-            if (stacked) label.height + stackedGapPx + values.height else maxOf(label.height, values.height)
-        }
-        val totalHeight = rowHeights.sum() + rowSpacingPx * (rowHeights.size - 1).coerceAtLeast(0)
-        layout(rowWidth, totalHeight) {
-            var top = 0
-            rowHeights.forEachIndexed { index, rowHeight ->
-                val label = labelPlaceables[index]
-                val values = valuePlaceables[index]
-                if (stacked) {
-                    label.placeRelative(0, top)
-                    values.placeRelative(rowWidth - values.width, top + label.height + stackedGapPx)
-                } else {
-                    label.placeRelative(0, top + (rowHeight - label.height) / 2)
-                    values.placeRelative(rowWidth - values.width, top + (rowHeight - values.height) / 2)
-                }
-                top += rowHeight + rowSpacingPx
-            }
-        }
-    }
-}
-
-@Composable
-private fun EffortLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall.copy(
-            fontFamily = MaterialTheme.serifFontFamily,
-            fontStyle = MaterialTheme.uiItalic,
-            fontSize = 13.5.sp,
-            lineHeight = 18.sp,
-        ),
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-@Composable
-private fun EffortValues(
-    cards: Int,
-    cardsUnit: String,
-    minutes: Int,
-    isLoading: Boolean,
-    layout: EffortRowLayout,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        CountText(
-            text = formatCount(cards, isLoading),
-            style = effortNumberTextStyle(),
-            color = loadingAwareContentColor(isLoading),
-            textAlign = TextAlign.End,
-            modifier = Modifier.width(layout.cardsNumberWidth),
-        )
-        Text(
-            text = cardsUnit,
-            style = effortUnitTextStyle(),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            softWrap = false,
-            modifier = Modifier
-                .width(layout.cardsUnitWidth)
-                .padding(start = AppSpacing.xs),
-        )
-        Text(
-            // Matches the unit labels' metrics, but deliberately not their font: they use the serif
-            // family, and U+00B7 taken from a Latin face sits at Latin mid-height, which reads low
-            // beside full-height Han. Left on FontFamily.Default so the platform resolves the dot
-            // from the same face as the CJK text around it.
-            text = "·",
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.5.sp,
-                lineHeight = 16.sp,
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(24.dp),
-        )
-        DurationText(
-            minutes = minutes,
-            isLoading = isLoading,
-            modifier = Modifier.width(layout.durationWidth),
-        )
-    }
-}
-
-internal data class EffortRowLayout(
-    val cardsNumberWidth: Dp,
-    val cardsUnitWidth: Dp,
-    val durationWidth: Dp,
-)
-
-@Composable
-internal fun rememberEffortRowLayout(
-    cardsCounts: List<String>,
-    cardsUnits: List<String>,
-    durations: List<String>,
-): EffortRowLayout {
-    val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
-    val numberStyle = effortNumberTextStyle()
-    val unitStyle = effortUnitTextStyle()
-    return remember(
-        cardsCounts,
-        cardsUnits,
-        durations,
-        numberStyle,
-        unitStyle,
-        density.density,
-        density.fontScale,
-        textMeasurer,
-    ) {
-        val cardsNumberWidth = measuredLabelWidth(
-            labels = cardsCounts,
-            style = numberStyle,
-            textMeasurer = textMeasurer,
-            density = density,
-        ).plus(2.dp).coerceIn(38.dp, 64.dp)
-        val cardsUnitWidth = measuredLabelWidth(
-            labels = cardsUnits,
-            style = unitStyle,
-            textMeasurer = textMeasurer,
-            density = density,
-        ).plus(8.dp).coerceIn(43.dp, 84.dp)
-        val durationWidth = measuredLabelWidth(
-            labels = durations,
-            style = numberStyle,
-            textMeasurer = textMeasurer,
-            density = density,
-        ).plus(4.dp).coerceIn(54.dp, 108.dp)
-        EffortRowLayout(
-            cardsNumberWidth = cardsNumberWidth,
-            cardsUnitWidth = cardsUnitWidth,
-            durationWidth = durationWidth,
-        )
-    }
-}
-
-@Composable
-private fun effortNumberTextStyle(): TextStyle =
-    MaterialTheme.typography.bodyMedium.copy(
-        fontFamily = MaterialTheme.serifFontFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 18.sp,
-        lineHeight = 18.sp,
-        letterSpacing = (-0.3).sp,
-    )
-
-@Composable
-private fun effortUnitTextStyle(): TextStyle =
-    MaterialTheme.typography.bodySmall.copy(
-        fontFamily = MaterialTheme.serifFontFamily,
-        fontStyle = MaterialTheme.uiItalic,
-        fontSize = 12.5.sp,
-        lineHeight = 16.sp,
-    )
-
-@Composable
-private fun DurationText(
-    minutes: Int,
-    isLoading: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val numberColor = loadingAwareContentColor(isLoading)
-    val unitColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val parts = durationParts(minutes, isLoading)
-    val unitStyle = SpanStyle(
-        fontFamily = MaterialTheme.serifFontFamily,
-        fontStyle = MaterialTheme.uiItalic,
-        fontSize = 12.5.sp,
-        color = unitColor,
-    )
-    val text = buildAnnotatedString {
-        if (parts.isEmpty()) {
-            append("--")
-            return@buildAnnotatedString
-        }
-        parts.forEachIndexed { index, part ->
-            if (index > 0) append(" ")
-            appendDurationPart(part, unitStyle)
-        }
-    }
-    Text(
-        text = text,
-        style = effortNumberTextStyle(),
-        color = numberColor,
-        textAlign = TextAlign.End,
-        maxLines = 1,
-        softWrap = false,
-        modifier = modifier,
-    )
-}
-
-private data class ResolvedDurationPart(
-    val value: Int,
-    val unit: String,
-)
-
-@Composable
-private fun durationParts(minutes: Int, isLoading: Boolean): List<ResolvedDurationPart> {
-    if (isLoading) return emptyList()
-    return ShortDuration.parts(minutes).map { part ->
-        ResolvedDurationPart(value = part.value, unit = stringResource(part.unit))
-    }
-}
-
-@Composable
-private fun durationPlainText(minutes: Int, isLoading: Boolean): String {
-    val parts = durationParts(minutes, isLoading)
-    return if (parts.isEmpty()) {
-        "--"
-    } else {
-        parts.joinToString(" ") { "${it.value} ${it.unit}" }
-    }
-}
-
-private fun AnnotatedString.Builder.appendDurationPart(
-    part: ResolvedDurationPart,
-    unitStyle: SpanStyle,
-) {
-    append(part.value.toString())
-    append(" ")
-    withStyle(unitStyle) {
-        append(part.unit)
-    }
-}
-
-@Composable
-internal fun LibraryCard(state: StatsUiState) {
+internal fun VocabularyCard(state: StatsUiState) {
     StatsCard(
         shape = RoundedCornerShape(16.dp),
         padding = PaddingValues(horizontal = AppSpacing.lg, vertical = AppSpacing.mdPlus),
@@ -396,14 +61,62 @@ internal fun LibraryCard(state: StatsUiState) {
                     modifier = Modifier.weight(1f),
                 )
             }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(0.5.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant),
-            )
+            CardDivider()
+            LevelBreakdown(levelCounts = state.levelCounts, isLoading = state.isLoading)
+            CardDivider()
             PipelineBars(pipeline = state.pipeline, isLoading = state.isLoading)
             PipelineCaption()
+        }
+    }
+}
+
+@Composable
+private fun CardDivider() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(0.5.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant),
+    )
+}
+
+/** Saved meanings per learner level, read as a path: A1 above A2, B1 above B2, C1 above C2. */
+@Composable
+private fun LevelBreakdown(levelCounts: Map<LearnerLevel, Int>?, isLoading: Boolean) {
+    val countLanguage = Locale.current.language
+    Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
+        LearnerLevel.entries.chunked(2).forEach { band ->
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.smPlus),
+            ) {
+                band.forEach { level ->
+                    val (container, content) = colorsForLevel(level)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(AppSpacing.smPlus),
+                    ) {
+                        // A shared minimum width keeps the counts in one column whatever the badge text.
+                        Box(modifier = Modifier.widthIn(min = 30.dp), contentAlignment = Alignment.Center) {
+                            MetaBadge(text = level.name, containerColor = container, contentColor = content)
+                        }
+                        CountText(
+                            // No counts at all means the levels are unknown, which a row of zeros would misstate.
+                            text = if (levelCounts == null && !isLoading) {
+                                UNKNOWN_COUNT
+                            } else {
+                                formatCount(levelCounts?.get(level) ?: 0, isLoading, countLanguage)
+                            },
+                            style = statsCountTextStyle(),
+                            color = if (levelCounts == null) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                loadingAwareContentColor(isLoading)
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -494,13 +207,7 @@ private fun PipelineBars(pipeline: List<StatsPipelineStage>, isLoading: Boolean)
                 }
                 CountText(
                     text = formatCount(stage.count, isLoading, countLanguage),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = MaterialTheme.serifFontFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 15.sp,
-                        lineHeight = 15.sp,
-                        letterSpacing = (-0.1).sp,
-                    ),
+                    style = statsCountTextStyle(),
                     color = loadingAwareContentColor(isLoading),
                     textAlign = TextAlign.End,
                     modifier = Modifier.width(countColumnWidth),
@@ -509,6 +216,17 @@ private fun PipelineBars(pipeline: List<StatsPipelineStage>, isLoading: Boolean)
         }
     }
 }
+
+/** The small serif number beside a stage bar or a level badge. */
+@Composable
+internal fun statsCountTextStyle(): TextStyle =
+    MaterialTheme.typography.bodyMedium.copy(
+        fontFamily = MaterialTheme.serifFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 15.sp,
+        lineHeight = 15.sp,
+        letterSpacing = (-0.1).sp,
+    )
 
 @Composable
 internal fun PipelineStageLabel(label: String, layout: PipelineLabelLayout) {
@@ -680,3 +398,5 @@ internal fun StatsCard(
         }
     }
 }
+
+private const val UNKNOWN_COUNT = "–"

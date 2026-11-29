@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">занятие</string>
     <string name="stats_legend_missed">пропуск</string>
     <string name="stats_active_days_all_time">всего активных дней</string>
-    <string name="stats_effort_section">Активность за неделю</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">карточка</item>
-        <item quantity="few">карточки</item>
-        <item quantity="many">карточек</item>
-        <item quantity="other">карточки</item>
+    <string name="stats_activity_section">Активность</string>
+    <string name="stats_week_this">Эта неделя</string>
+    <string name="stats_week_last">Прошлая неделя</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d неделю назад</item>
+        <item quantity="few">%1$d недели назад</item>
+        <item quantity="many">%1$d недель назад</item>
+        <item quantity="other">%1$d недели назад</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Предыдущая неделя</string>
+    <string name="stats_next_week">Следующая неделя</string>
+    <string name="stats_week_change_up">на %1$s больше, чем неделей раньше</string>
+    <string name="stats_week_change_down">на %1$s меньше, чем неделей раньше</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">значение сохранено</item>
+        <item quantity="few">значения сохранено</item>
+        <item quantity="many">значений сохранено</item>
+        <item quantity="other">значения сохранено</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">карточка повторена</item>
+        <item quantity="few">карточки повторено</item>
+        <item quantity="many">карточек повторено</item>
+        <item quantity="other">карточки повторено</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">значение повторено</item>
+        <item quantity="few">значения повторено</item>
+        <item quantity="many">значений повторено</item>
+        <item quantity="other">значения повторено</item>
+    </plurals>
+    <string name="stats_time_studied">занятий</string>
+    <string name="stats_streak_section">Серия</string>
     <string name="duration_unit_minutes">мин</string>
     <string name="duration_unit_hours">ч</string>
-    <string name="stats_today_label">сегодня</string>
-    <string name="stats_this_week_label">за неделю</string>
     <string name="stats_library_section">Мой словарь</string>
     <string name="list_detail_load_error">Не удалось загрузить список. Проверьте подключение и попробуйте снова.</string>
     <string name="list_detail_empty">Слова из этого списка недоступны в скачанном словаре.</string>

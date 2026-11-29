@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">révisé</string>
     <string name="stats_legend_missed">manqué</string>
     <string name="stats_active_days_all_time">jours actifs au total</string>
-    <string name="stats_effort_section">Activité de la semaine</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">carte</item>
-        <item quantity="few">cartes</item>
-        <item quantity="many">cartes</item>
-        <item quantity="other">cartes</item>
+    <string name="stats_activity_section">Activité</string>
+    <string name="stats_week_this">Cette semaine</string>
+    <string name="stats_week_last">Semaine dernière</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">il y a %1$d semaine</item>
+        <item quantity="few">il y a %1$d semaines</item>
+        <item quantity="many">il y a %1$d semaines</item>
+        <item quantity="other">il y a %1$d semaines</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Semaine précédente</string>
+    <string name="stats_next_week">Semaine suivante</string>
+    <string name="stats_week_change_up">%1$s de plus que la semaine précédente</string>
+    <string name="stats_week_change_down">%1$s de moins que la semaine précédente</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">sens enregistré</item>
+        <item quantity="few">sens enregistrés</item>
+        <item quantity="many">sens enregistrés</item>
+        <item quantity="other">sens enregistrés</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">carte révisée</item>
+        <item quantity="few">cartes révisées</item>
+        <item quantity="many">cartes révisées</item>
+        <item quantity="other">cartes révisées</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">sens révisé</item>
+        <item quantity="few">sens révisés</item>
+        <item quantity="many">sens révisés</item>
+        <item quantity="other">sens révisés</item>
+    </plurals>
+    <string name="stats_time_studied">d'étude</string>
+    <string name="stats_streak_section">Série</string>
     <string name="duration_unit_minutes">min</string>
     <string name="duration_unit_hours">h</string>
-    <string name="stats_today_label">aujourd'hui</string>
-    <string name="stats_this_week_label">cette semaine</string>
     <string name="stats_library_section">Mon vocabulaire</string>
     <string name="list_detail_load_error">Impossible de charger cette liste. Vérifie ta connexion et réessaie.</string>
     <string name="list_detail_empty">Aucun mot de cette liste n'est disponible dans le dictionnaire téléchargé.</string>
