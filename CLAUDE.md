@@ -426,8 +426,9 @@ unlocks follow `FsrsConfig.unlockRules` and skip a target with no playable varia
 path (`unlockPathCreditFactor`; sibling credit stays direct) and keeps the hidden card's due time, intake starts new words in the first studied family and
 re-enters stranded senses under the daily budget, and the stats, due, delayed and next-review queries judge a sense
 on its studied families only. Toggling a format must not create, delete, suspend or reschedule an existing card.
-The formats page lists every format, a spelling row included, with a switch on the first and the last row only;
-a language without translation targets gets no page.
+The formats page shows the first five formats, spelling included, as read-only steps and offers one switch, the
+source-only card under them; the easiest format's switch is not shown, though its stored choice is still honoured
+until that logic is removed. A language without translation targets gets no page.
 
 `StatsService` owns queue/global/screen snapshots, streak/practice data, and the pipeline stages `QUEUE`, `NEW`,
 `FRESH`, `MIDDLE`, `STRONG`, and `LEARNED`. Its retrievability function is reused in session priority.

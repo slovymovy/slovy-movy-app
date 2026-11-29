@@ -14,7 +14,6 @@ import com.slovy.slovymovyapp.i18n.UiText
 import slovymovyapp.composeapp.generated.resources.Res
 import slovymovyapp.composeapp.generated.resources.study_explainer_fill_gap
 import slovymovyapp.composeapp.generated.resources.study_explainer_intro
-import slovymovyapp.composeapp.generated.resources.study_explainer_label_easiest
 import slovymovyapp.composeapp.generated.resources.study_explainer_label_hardest
 import slovymovyapp.composeapp.generated.resources.study_explainer_listen
 import slovymovyapp.composeapp.generated.resources.study_explainer_source_only
@@ -35,78 +34,59 @@ class StudyFormatsMapperTest {
     private val bothOff = StudyFormatSelection(emptySet(), playsTranslationKinds = true)
 
     @Test
-    fun pageListsEveryRowInLadderOrderWithASwitchOnTheFirstAndTheLast() {
+    fun pageListsEveryStepInLadderOrderAndOffersOnlySourceOnlyAsASwitch() {
         val page = studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL)
 
         assertEquals(
-            StudyFormatRow.entries,
-            page.rows.map { it.row },
-            "Rows must follow the ladder, the order the families unlock in",
+            StudyFormatStep.entries,
+            page.steps.map { it.step },
+            "Steps must follow the ladder, the order the families unlock in",
         )
-        assertEquals(
-            listOf(StudyFormat.WORD_TO_TRANSLATION, null, null, null, null, StudyFormat.SOURCE_ONLY),
-            page.rows.map { it.row.format },
-            "Only the easiest and the hardest row switch a format",
-        )
+        assertEquals(StudyFormat.SOURCE_ONLY, page.sourceOnly.format, "The card switches the hardest format")
         val intro = assertIs<UiText.Resource>(page.intro)
         assertEquals(Res.string.study_explainer_intro, intro.key)
-        assertEquals("nl", page.languageCode, "The source-only row's glyph is the studied language's code")
+        assertEquals("nl", page.languageCode, "The source-only card's glyph is the studied language's code")
     }
 
     @Test
-    fun rowsCarryTheirFixedCopyAndTheSourceLanguageName() {
+    fun stepsCarryTheirFixedCopyAndTheCardNamesTheSourceLanguage() {
         val page = studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL)
 
         val expectedDescriptions = mapOf(
-            StudyFormatRow.WORD_TO_TRANSLATION to Res.string.study_explainer_word_to_translation,
-            StudyFormatRow.TRANSLATION_TO_WORD to Res.string.study_explainer_translation_to_word,
-            StudyFormatRow.FILL_THE_GAP to Res.string.study_explainer_fill_gap,
-            StudyFormatRow.SPELLING to Res.string.study_explainer_spelling,
-            StudyFormatRow.LISTEN to Res.string.study_explainer_listen,
-            StudyFormatRow.SOURCE_ONLY to Res.string.study_explainer_source_only,
+            StudyFormatStep.WORD_TO_TRANSLATION to Res.string.study_explainer_word_to_translation,
+            StudyFormatStep.TRANSLATION_TO_WORD to Res.string.study_explainer_translation_to_word,
+            StudyFormatStep.FILL_THE_GAP to Res.string.study_explainer_fill_gap,
+            StudyFormatStep.SPELLING to Res.string.study_explainer_spelling,
+            StudyFormatStep.LISTEN to Res.string.study_explainer_listen,
         )
-        expectedDescriptions.forEach { (row, key) ->
-            val description = assertIs<UiText.Resource>(page.row(row).description, "Description of $row")
-            assertEquals(key, description.key, "Description of $row")
+        expectedDescriptions.forEach { (step, key) ->
+            val description = assertIs<UiText.Resource>(page.step(step).description, "Description of $step")
+            assertEquals(key, description.key, "Description of $step")
         }
-        val sourceOnlyTitle = assertIs<UiText.Resource>(page.row(StudyFormatRow.SOURCE_ONLY).title)
+        val sourceOnlyDescription = assertIs<UiText.Resource>(page.sourceOnly.description)
+        assertEquals(Res.string.study_explainer_source_only, sourceOnlyDescription.key)
+        val sourceOnlyTitle = assertIs<UiText.Resource>(page.sourceOnly.title)
         assertEquals(Res.string.study_explainer_source_only_title, sourceOnlyTitle.key)
         assertEquals(
             listOf(Language.DUTCH.selfName),
             sourceOnlyTitle.args,
-            "The source-only row must name the studied language as it names itself",
+            "The source-only card must name the studied language as it names itself",
         )
-    }
-
-    @Test
-    fun onlyTheEasiestAndTheHardestRowCarryADifficultyLabel() {
-        val page = studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL)
-
-        val easiest = assertIs<UiText.Resource>(page.row(StudyFormatRow.WORD_TO_TRANSLATION).label)
-        assertEquals(Res.string.study_explainer_label_easiest, easiest.key)
-        val hardest = assertIs<UiText.Resource>(page.row(StudyFormatRow.SOURCE_ONLY).label)
+        val hardest = assertIs<UiText.Resource>(page.sourceOnly.label)
         assertEquals(Res.string.study_explainer_label_hardest, hardest.key)
-        StudyFormatRow.entries.filter { it.format == null }.forEach { row ->
-            assertEquals(null, page.row(row).label, "$row carries no label")
-        }
     }
 
     @Test
-    fun everyRowIsOnWhenBothFormatsAreEnabled() {
-        val page = studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL)
-
-        assertTrue(page.rows.all { it.enabled }, "All formats are enabled")
-    }
-
-    @Test
-    fun alwaysOnRowsStayOnWhenBothFormatsAreOff() {
-        val page = studyFormatsUiState(Language.DUTCH, bothOff)
-
-        assertFalse(page.row(StudyFormatRow.WORD_TO_TRANSLATION).enabled)
-        assertFalse(page.row(StudyFormatRow.SOURCE_ONLY).enabled)
-        StudyFormatRow.entries.filter { it.format == null }.forEach { row ->
-            assertTrue(page.row(row).enabled, "$row is always on")
-        }
+    fun cardFollowsTheSourceOnlyFormat() {
+        assertTrue(studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL).sourceOnly.enabled)
+        assertFalse(studyFormatsUiState(Language.DUTCH, bothOff).sourceOnly.enabled)
+        assertTrue(
+            studyFormatsUiState(
+                Language.DUTCH,
+                StudyFormatSelection(setOf(StudyFormat.SOURCE_ONLY), playsTranslationKinds = true),
+            ).sourceOnly.enabled,
+            "The easiest format has no control on the page and does not change the card",
+        )
     }
 
     @Test
@@ -140,8 +120,8 @@ class StudyFormatsMapperTest {
         assertTrue(card.hasStudyFormatsPage())
     }
 
-    private fun StudyFormatsUiState.row(row: StudyFormatRow): StudyFormatRowUiState =
-        assertNotNull(rows.firstOrNull { it.row == row }, "Missing row $row")
+    private fun StudyFormatsUiState.step(step: StudyFormatStep): StudyFormatStepUiState =
+        assertNotNull(steps.firstOrNull { it.step == step }, "Missing step $step")
 
     private fun sessionCard(
         variant: CardVariant,

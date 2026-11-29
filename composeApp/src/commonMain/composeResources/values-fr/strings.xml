@@ -656,7 +656,7 @@
     <string name="study_actions_explainer">Formats d’étude</string>
     <string name="study_actions_explainer_description">Les différentes façons de revoir un mot</string>
     <string name="study_explainer_title">Comment tu vas t’entraîner</string>
-    <string name="study_explainer_intro">Les formats se corsent à mesure que chaque mot s’ancre. Active ou désactive le plus facile et le plus difficile selon ton niveau.</string>
+    <string name="study_explainer_intro">Les formats se corsent à mesure que chaque mot s’ancre. Tu peux sauter la dernière étape.</string>
     <string name="study_explainer_word_to_translation_title">Mot → traduction</string>
     <string name="study_explainer_word_to_translation">Tu vois le mot, tu retrouves la traduction.</string>
     <string name="study_explainer_translation_to_word_title">Traduction → mot</string>
@@ -669,7 +669,6 @@
     <string name="study_explainer_listen">Tu l’entends, sans texte.</string>
     <string name="study_explainer_source_only_title">%1$s uniquement</string>
     <string name="study_explainer_source_only">Expliqué sans aucune traduction.</string>
-    <string name="study_explainer_label_easiest">Le plus facile</string>
     <string name="study_explainer_label_hardest">Le plus difficile</string>
     <string name="study_explainer_done">Terminé</string>
     <string name="study_remove_title">Retirer « %1$s » de Mes mots ?</string>

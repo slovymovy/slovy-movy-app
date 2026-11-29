@@ -1,6 +1,7 @@
 package com.slovy.slovymovyapp.ui.study
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
@@ -41,9 +42,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -61,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.slovy.slovymovyapp.data.learning.StudyFormat
@@ -77,6 +77,7 @@ import com.slovy.slovymovyapp.ui.icons.StudyFormatTranslationToWord
 import com.slovy.slovymovyapp.ui.icons.StudyFormatWordToTranslation
 import com.slovy.slovymovyapp.ui.icons.ThinkingOtter
 import com.slovy.slovymovyapp.ui.theme.AppSpacing
+import com.slovy.slovymovyapp.ui.theme.LocalIsDarkTheme
 import com.slovy.slovymovyapp.ui.theme.serifFontFamily
 import com.slovy.slovymovyapp.ui.theme.uiItalic
 import org.jetbrains.compose.resources.stringResource
@@ -103,24 +104,33 @@ fun StudyFormatsScreen(
     )
 }
 
-// The page's own measures, from the "How you'll practice" design handoff.
+// The page's own measures, from the "How you'll practice v2" design handoff.
 private val PageSidePadding = 20.dp
-private val NodeSize = 28.dp
+private val NodeColumnWidth = 28.dp
+private val StepNodeSize = 26.dp
+private val StepGlyphSize = 14.dp
+private val StepMinHeight = 54.dp
 private val RailWidth = 2.dp
-private val GlyphSize = 15.dp
-private val ControlWidth = 52.dp
-private val RowMinHeight = 62.dp
-private const val INACTIVE_ALPHA = 0.5f
+private val ConnectorHeight = 8.dp
+private val CardNodeSize = 30.dp
+private val CardBorderWidth = 2.dp
+private val CardStartPadding = 10.dp
+private val CardShape = RoundedCornerShape(20.dp)
+
+// How far the card reaches past the text column on each side, so that its node, inside the
+// border and the start padding, sits centred on the rail of the steps above it.
+private val CardOverhang = CardBorderWidth + CardStartPadding + CardNodeSize / 2 - NodeColumnWidth / 2
 private const val FADE_MILLIS = 150
 
 /**
  * The "How you'll practice" page. In a session it covers the whole screen and leaves through its
  * one button, so the card underneath stays exactly as the learner left it.
  *
- * The six formats are one ordered path: a node per row joined by a rail. Only the first and the
- * last row carry a switch; the rows between them only explain. Switching an end off dims its
- * text and node and breaks the rail beside it, while the switch stays fully opaque so it remains
- * clearly operable. Nothing is written under the list: the row's change is the whole message.
+ * The formats are one ordered path: a node per step joined by a rail. The first five steps only
+ * explain and never change. The last one, the source-only format, is the page's single setting
+ * and is drawn as a card that is itself the switch: tinted and lifted when on, a plain outline
+ * when off, with the rail into it turning dotted. Text changes colour instead of fading, so it
+ * keeps its contrast in both states.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -147,34 +157,35 @@ fun StudyFormatsContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(scrollState)
-                    .padding(horizontal = PageSidePadding),
+                    .verticalScroll(scrollState),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageSidePadding),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Spacer(Modifier.height(AppSpacing.md))
-                    // Larger than the handoff's 64dp: the six rows leave the page room, and at
-                    // 64dp the otter read as an icon rather than an illustration.
+                    Spacer(Modifier.height(AppSpacing.smPlus))
+                    // Larger than the handoff's 56dp: at that size the otter read as an icon
+                    // rather than an illustration.
                     Image(
                         imageVector = SlovyIcons.ThinkingOtter,
                         contentDescription = null,
                         modifier = Modifier.size(96.dp),
                     )
-                    Spacer(Modifier.height(AppSpacing.sm))
+                    Spacer(Modifier.height(AppSpacing.xs))
                     Text(
                         text = stringResource(Res.string.study_explainer_title),
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontFamily = MaterialTheme.serifFontFamily,
-                            fontSize = 25.sp,
-                            lineHeight = 28.sp,
+                            fontSize = 24.sp,
+                            lineHeight = 27.sp,
                             fontWeight = FontWeight.Medium,
                         ),
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                     )
-                    Spacer(Modifier.height(AppSpacing.sm))
+                    Spacer(Modifier.height(AppSpacing.xsPlus))
                     Text(
                         text = state.intro.resolve(),
                         // The handoff's reading font is the serif, as under the onboarding headers.
@@ -188,27 +199,51 @@ fun StudyFormatsContent(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(horizontal = AppSpacing.sm),
                     )
-                    Spacer(Modifier.height(AppSpacing.md))
+                    Spacer(Modifier.height(AppSpacing.smPlus))
                 }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .semantics { collectionInfo = CollectionInfo(rowCount = state.rows.size, columnCount = 1) },
+                        .padding(horizontal = PageSidePadding)
+                        .semantics { collectionInfo = CollectionInfo(rowCount = state.steps.size, columnCount = 1) },
                 ) {
-                    state.rows.forEachIndexed { index, row ->
-                        StudyFormatRowItem(
-                            row = row,
+                    state.steps.forEachIndexed { index, step ->
+                        StudyFormatStepItem(
+                            step = step,
                             index = index,
-                            // Null at the ends: the path has no rail before its first or after
-                            // its last step.
-                            previousEnabled = state.rows.getOrNull(index - 1)?.enabled,
-                            nextEnabled = state.rows.getOrNull(index + 1)?.enabled,
-                            languageCode = state.languageCode,
-                            onToggle = onToggle,
+                            railAbove = if (index == 0) RailStyle.NONE else RailStyle.SOLID,
+                            // The rail out of the last step leads to the card and follows its switch.
+                            railBelow = if (index == state.steps.lastIndex) {
+                                RailStyle.into(state.sourceOnly)
+                            } else {
+                                RailStyle.SOLID
+                            },
                         )
                     }
                 }
-                Spacer(Modifier.height(AppSpacing.md))
+                Box(
+                    modifier = Modifier
+                        .padding(start = PageSidePadding)
+                        .width(NodeColumnWidth)
+                        .height(ConnectorHeight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Rail(
+                        style = RailStyle.into(state.sourceOnly),
+                        color = railColor(),
+                        modifier = Modifier.fillMaxHeight(),
+                    )
+                }
+                SourceOnlyCard(
+                    option = state.sourceOnly,
+                    languageCode = state.languageCode,
+                    onToggle = onToggle,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = PageSidePadding - CardOverhang),
+                )
+                // Room for the card's shadow above the button's edge.
+                Spacer(Modifier.height(AppSpacing.lg))
             }
             Button(
                 onClick = onDismiss,
@@ -228,117 +263,202 @@ fun StudyFormatsContent(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** A read-only step of the path: plain text for a screen reader, with a decorative node and rail. */
 @Composable
-private fun StudyFormatRowItem(
-    row: StudyFormatRowUiState,
+private fun StudyFormatStepItem(
+    step: StudyFormatStepUiState,
     index: Int,
-    previousEnabled: Boolean?,
-    nextEnabled: Boolean?,
-    languageCode: String,
-    onToggle: (StudyFormat) -> Unit,
+    railAbove: RailStyle,
+    railBelow: RailStyle,
 ) {
-    val format = row.row.format
-    // The dimming is a short fade; a platform that collapses animations shows the end state at
-    // once, which is what reduced motion asks for.
-    val contentAlpha by animateFloatAsState(
-        targetValue = if (row.enabled) 1f else INACTIVE_ALPHA,
-        animationSpec = tween(FADE_MILLIS),
-    )
-    val name = row.title.resolve()
-    val label = row.label?.resolve()
-    // A switchable row is the switch: one target for a finger and one node for a screen reader,
-    // read as the format's name with its tag and its on/off state. An always-on row is one node
-    // of plain text with no role.
-    // No ripple over the row: the switch moving and the row dimming are the feedback, and a
-    // ripple the width of the row reads as a flash.
-    val rowSemantics = if (format != null) {
-        Modifier
-            .toggleable(
-                value = row.enabled,
-                interactionSource = null,
-                indication = null,
-                role = Role.Switch,
-                onValueChange = { onToggle(format) },
-            )
-            .semantics { contentDescription = listOfNotNull(name, label).joinToString(", ") }
-    } else {
-        Modifier.semantics(mergeDescendants = true) {}
-    }
-    // The row takes the height of its text and the node column stretches to match it: the rail
-    // must span the whole row, and an intrinsic-height row would clip a tag that wrapped.
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    // The row takes the height of its text and the node column stretches to match it, so the
+    // rail spans the whole row however far the text wraps.
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) }
-            .then(rowSemantics)
-            .heightIn(min = RowMinHeight),
+            .semantics(mergeDescendants = true) { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) }
+            .heightIn(min = StepMinHeight),
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.CenterStart)
-                .padding(start = NodeSize + AppSpacing.md, top = AppSpacing.sm, bottom = AppSpacing.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm + AppSpacing.xxs),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(start = NodeColumnWidth + AppSpacing.smPlus, top = AppSpacing.sm, bottom = AppSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
         ) {
+            Text(
+                text = step.title.resolve(),
+                style = MaterialTheme.typography.bodyLarge.copy(
+                    fontFamily = MaterialTheme.serifFontFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 16.sp,
+                    lineHeight = 20.sp,
+                ),
+                color = onSurface,
+            )
+            Text(
+                text = step.description.resolve(),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, lineHeight = 17.5.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Box(modifier = Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .alpha(contentAlpha),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.xxs),
+                    .width(NodeColumnWidth)
+                    .fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                // Name and tag flow: the tag sits after the name and drops under it when the
-                // name is long or the font scale is high.
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
-                    itemVerticalAlignment = Alignment.CenterVertically,
+                Rail(style = railAbove, color = railColor(), modifier = Modifier.weight(1f))
+                Box(
+                    modifier = Modifier
+                        .size(StepNodeSize)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .border(1.5.dp, onSurface.copy(alpha = 0.22f), CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontFamily = MaterialTheme.serifFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 16.5.sp,
-                            lineHeight = 21.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                    Icon(
+                        imageVector = step.step.icon(),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(StepGlyphSize),
                     )
-                    if (label != null) DifficultyTag(label)
                 }
-                Text(
-                    text = row.description.resolve(),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp, lineHeight = 17.5.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (format != null) {
-                Switch(
-                    checked = row.enabled,
-                    // The row carries the semantics and the gesture; the switch only draws the
-                    // state, at full opacity even when off, so it stays clearly operable.
-                    onCheckedChange = null,
-                )
-            } else {
-                // Keeps the text column of an always-on row in line with the switch rows.
-                Spacer(Modifier.width(ControlWidth))
+                Rail(style = railBelow, color = railColor(), modifier = Modifier.weight(1f))
             }
         }
-        PathNode(
-            row = row,
-            railAbove = previousEnabled?.let { it && row.enabled },
-            railBelow = nextEnabled?.let { it && row.enabled },
-            glyphAlpha = contentAlpha,
-            languageCode = languageCode,
-            modifier = Modifier.matchParentSize(),
-        )
     }
 }
 
 /**
- * One tag colour for both ends, tertiary mixed into the surface, with the surface's own text on
- * it: the handoff measured the tertiary container pair below 4.5:1 in the dark theme.
+ * The last step and the page's only setting. The whole card is the switch: one target for a
+ * finger and one node for a screen reader, read as the format's name with its tag and its on/off
+ * state; the switch inside only draws the state. No ripple: the card changing is the feedback.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SourceOnlyCard(
+    option: StudyFormatSwitchUiState,
+    languageCode: String,
+    onToggle: (StudyFormat) -> Unit,
+    modifier: Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val on = option.enabled
+    // Short cross-fades; a platform that collapses animations shows the end state at once,
+    // which is what reduced motion asks for.
+    val fade = tween<Color>(FADE_MILLIS)
+    val onFill = scheme.primaryContainer.copy(alpha = 0.75f).compositeOver(scheme.surface)
+    // Fades to the same colour with no alpha: fading to plain transparent passes through grey.
+    val fill by animateColorAsState(if (on) onFill else onFill.copy(alpha = 0f), fade)
+    val border by animateColorAsState(
+        if (on) scheme.primary.copy(alpha = 0.45f) else scheme.onSurface.copy(alpha = 0.14f),
+        fade,
+    )
+    val nodeFill by animateColorAsState(if (on) scheme.surface else scheme.surface.copy(alpha = 0f), fade)
+    val nodeBorder by animateColorAsState(
+        if (on) scheme.primary.copy(alpha = 0.55f) else scheme.onSurface.copy(alpha = 0.18f),
+        fade,
+    )
+    val glyphColor by animateColorAsState(
+        if (on) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = 0.55f),
+        fade,
+    )
+    val nameColor by animateColorAsState(if (on) scheme.onSurface else scheme.onSurfaceVariant, fade)
+    // The lift is for the light theme only: on a dark surface a primary shadow reads as a glow.
+    val elevation by animateDpAsState(
+        if (on && !LocalIsDarkTheme.current) 8.dp else 0.dp,
+        tween(FADE_MILLIS),
+    )
+    val name = option.title.resolve()
+    val label = option.label.resolve()
+    Row(
+        modifier = modifier
+            .shadow(
+                elevation = elevation,
+                shape = CardShape,
+                clip = false,
+                ambientColor = scheme.primary,
+                spotColor = scheme.primary,
+            )
+            .clip(CardShape)
+            .background(fill)
+            .border(CardBorderWidth, border, CardShape)
+            .toggleable(
+                value = on,
+                interactionSource = null,
+                indication = null,
+                role = Role.Switch,
+                onValueChange = { onToggle(option.format) },
+            )
+            .semantics { contentDescription = "$name, $label" }
+            .padding(
+                start = CardBorderWidth + CardStartPadding,
+                top = CardBorderWidth + AppSpacing.lg,
+                end = CardBorderWidth + AppSpacing.mdPlus,
+                bottom = CardBorderWidth + AppSpacing.lg,
+            ),
+        horizontalArrangement = Arrangement.spacedBy(AppSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(CardNodeSize)
+                .clip(CircleShape)
+                .background(nodeFill)
+                .border(2.dp, nodeBorder, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = languageCode.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 9.5.sp,
+                    lineHeight = 10.sp,
+                    letterSpacing = 0.4.sp,
+                ),
+                fontWeight = FontWeight.Bold,
+                color = glyphColor,
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            // Name and tag flow: the tag sits after the name and drops under it when the name
+            // is long or the font scale is high.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(AppSpacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontFamily = MaterialTheme.serifFontFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 18.5.sp,
+                        lineHeight = 23.sp,
+                    ),
+                    color = nameColor,
+                )
+                DifficultyTag(label)
+            }
+            Text(
+                text = option.description.resolve(),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 19.sp),
+                color = scheme.onSurfaceVariant,
+            )
+        }
+        // The card carries the semantics and the gesture; the switch only draws the state.
+        Switch(checked = on, onCheckedChange = null)
+    }
+}
+
+/**
+ * The tag takes the card's own hue, primary mixed into the surface, with the surface's text on
+ * it, so it stays above 4.5:1 in both themes and looks the same whether the card is on or off.
  */
 @Composable
 private fun DifficultyTag(label: String) {
@@ -349,80 +469,34 @@ private fun DifficultyTag(label: String) {
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f).compositeOver(MaterialTheme.colorScheme.surface))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.24f).compositeOver(MaterialTheme.colorScheme.surface))
             .padding(horizontal = AppSpacing.sm, vertical = AppSpacing.xxs),
     )
 }
 
-/**
- * The row's step on the path: a circle with the format's glyph, and the rail to its neighbours.
- * A rail is solid when both rows it joins are on, dotted when either is off, and absent at the
- * ends of the path ([railAbove] / [railBelow] null). Decorative throughout.
- */
-@Composable
-private fun PathNode(
-    row: StudyFormatRowUiState,
-    railAbove: Boolean?,
-    railBelow: Boolean?,
-    glyphAlpha: Float,
-    languageCode: String,
-    modifier: Modifier,
-) {
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val railColor = onSurface.copy(alpha = 0.18f)
-    val borderColor = if (row.enabled) onSurface.copy(alpha = 0.22f) else railColor
-    val fill = if (row.enabled) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
-    Box(modifier = modifier, contentAlignment = Alignment.CenterStart) {
-        Column(
-            modifier = Modifier
-                .width(NodeSize)
-                .fillMaxHeight(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Rail(solid = railAbove, color = railColor, modifier = Modifier.weight(1f))
-        Box(
-            modifier = Modifier
-                .size(NodeSize)
-                .clip(CircleShape)
-                .background(fill)
-                .border(1.5.dp, borderColor, CircleShape)
-                .alpha(glyphAlpha),
-            contentAlignment = Alignment.Center,
-        ) {
-            val glyph = row.row.icon()
-            if (glyph != null) {
-                Icon(
-                    imageVector = glyph,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(GlyphSize),
-                )
-            } else {
-                Text(
-                    text = languageCode.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.5.sp,
-                        lineHeight = 10.sp,
-                        letterSpacing = 0.4.sp,
-                    ),
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-            Rail(solid = railBelow, color = railColor, modifier = Modifier.weight(1f))
-        }
+private enum class RailStyle {
+    NONE,
+    SOLID,
+    DOTTED;
+
+    companion object {
+        /** The rail leading into the card: solid while its format is on, dotted while it is off. */
+        fun into(option: StudyFormatSwitchUiState): RailStyle = if (option.enabled) SOLID else DOTTED
     }
 }
 
-/** A stretch of the path's rail; nothing is drawn when [solid] is null. */
 @Composable
-private fun Rail(solid: Boolean?, color: Color, modifier: Modifier) {
+private fun railColor(): Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
+
+/** A stretch of the path's rail. Decorative. */
+@Composable
+private fun Rail(style: RailStyle, color: Color, modifier: Modifier) {
     Box(
         modifier = modifier
             .width(RailWidth)
             .drawBehind {
-                if (solid == null) return@drawBehind
+                if (style == RailStyle.NONE) return@drawBehind
+                val solid = style == RailStyle.SOLID
                 val dotted = PathEffect.dashPathEffect(floatArrayOf(size.width, size.width * 2))
                 drawLine(
                     color = color,
@@ -438,71 +512,54 @@ private fun Rail(solid: Boolean?, color: Color, modifier: Modifier) {
     )
 }
 
-// Strokes of one weight, so the glyphs sit as a set. The source-only row shows the language's
-// code instead of an icon.
-private fun StudyFormatRow.icon(): ImageVector? = when (this) {
-    StudyFormatRow.WORD_TO_TRANSLATION -> SlovyIcons.StudyFormatWordToTranslation
-    StudyFormatRow.TRANSLATION_TO_WORD -> SlovyIcons.StudyFormatTranslationToWord
-    StudyFormatRow.FILL_THE_GAP -> SlovyIcons.StudyFormatFillTheGap
-    StudyFormatRow.SPELLING -> SlovyIcons.StudyFormatSpelling
-    StudyFormatRow.LISTEN -> SlovyIcons.StudyFormatListen
-    StudyFormatRow.SOURCE_ONLY -> null
+// Strokes of one weight, so the glyphs sit as a set.
+private fun StudyFormatStep.icon(): ImageVector = when (this) {
+    StudyFormatStep.WORD_TO_TRANSLATION -> SlovyIcons.StudyFormatWordToTranslation
+    StudyFormatStep.TRANSLATION_TO_WORD -> SlovyIcons.StudyFormatTranslationToWord
+    StudyFormatStep.FILL_THE_GAP -> SlovyIcons.StudyFormatFillTheGap
+    StudyFormatStep.SPELLING -> SlovyIcons.StudyFormatSpelling
+    StudyFormatStep.LISTEN -> SlovyIcons.StudyFormatListen
 }
 
-private fun previewFormats(): StudyFormatsUiState =
+private fun previewFormats(sourceOnlyEnabled: Boolean): StudyFormatsUiState =
     StudyFormatsUiState(
-        intro = UiText.Plain("Formats get harder as each word sticks. Skip the first or last step if you like."),
+        intro = UiText.Plain("Formats get harder as each word sticks. Skip the last step if you like."),
         languageCode = "nl",
-        rows = listOf(
-            StudyFormatRowUiState(
-                row = StudyFormatRow.WORD_TO_TRANSLATION,
+        steps = listOf(
+            StudyFormatStepUiState(
+                step = StudyFormatStep.WORD_TO_TRANSLATION,
                 title = UiText.Plain("Word → translation"),
                 description = UiText.Plain("See the word, recall the translation."),
-                label = UiText.Plain("Easiest"),
-                enabled = true,
             ),
-            StudyFormatRowUiState(
-                row = StudyFormatRow.TRANSLATION_TO_WORD,
+            StudyFormatStepUiState(
+                step = StudyFormatStep.TRANSLATION_TO_WORD,
                 title = UiText.Plain("Translation → word"),
                 description = UiText.Plain("See the translation, recall the word."),
-                label = null,
-                enabled = true,
             ),
-            StudyFormatRowUiState(
-                row = StudyFormatRow.FILL_THE_GAP,
+            StudyFormatStepUiState(
+                step = StudyFormatStep.FILL_THE_GAP,
                 title = UiText.Plain("Fill the gap"),
                 description = UiText.Plain("Complete the sentence."),
-                label = null,
-                enabled = true,
             ),
-            StudyFormatRowUiState(
-                row = StudyFormatRow.SPELLING,
+            StudyFormatStepUiState(
+                step = StudyFormatStep.SPELLING,
                 title = UiText.Plain("Spelling"),
                 description = UiText.Plain("Type the word from its translation."),
-                label = null,
-                enabled = true,
             ),
-            StudyFormatRowUiState(
-                row = StudyFormatRow.LISTEN,
+            StudyFormatStepUiState(
+                step = StudyFormatStep.LISTEN,
                 title = UiText.Plain("Listen"),
                 description = UiText.Plain("Hear it, no text shown."),
-                label = null,
-                enabled = true,
-            ),
-            StudyFormatRowUiState(
-                row = StudyFormatRow.SOURCE_ONLY,
-                title = UiText.Plain("Nederlands only"),
-                description = UiText.Plain("Explained with no translation."),
-                label = UiText.Plain("Hardest"),
-                enabled = false,
             ),
         ),
+        sourceOnly = StudyFormatSwitchUiState(
+            format = StudyFormat.SOURCE_ONLY,
+            title = UiText.Plain("Nederlands only"),
+            description = UiText.Plain("Explained with no translation."),
+            label = UiText.Plain("Hardest"),
+            enabled = sourceOnlyEnabled,
+        ),
     )
-
-private fun previewBothFormatsOff(): StudyFormatsUiState =
-    previewFormats().let { page ->
-        page.copy(rows = page.rows.map { row -> row.copy(enabled = row.row.format == null) })
-    }
 
 @Preview
 @Composable
@@ -511,7 +568,7 @@ private fun StudyFormatsPreview(
 ) {
     ThemedPreview(darkTheme = isDark) {
         StudyFormatsContent(
-            state = previewFormats(),
+            state = previewFormats(sourceOnlyEnabled = true),
             scrollState = ScrollState(0),
             onToggle = {},
             onDismiss = {},
@@ -521,12 +578,12 @@ private fun StudyFormatsPreview(
 
 @Preview
 @Composable
-private fun StudyFormatsBothOffPreview(
+private fun StudyFormatsSourceOnlyOffPreview(
     @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
 ) {
     ThemedPreview(darkTheme = isDark) {
         StudyFormatsContent(
-            state = previewBothFormatsOff(),
+            state = previewFormats(sourceOnlyEnabled = false),
             scrollState = ScrollState(0),
             onToggle = {},
             onDismiss = {},

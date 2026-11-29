@@ -4,36 +4,40 @@ import com.slovy.slovymovyapp.data.learning.StudyFormat
 import com.slovy.slovymovyapp.i18n.UiText
 
 /**
- * The "How studying works" page: one row per way a word can come back. The easiest and the
- * hardest row carry a switch, so the page that explains the formats is also where the learner
- * picks them; the rows in between only explain.
+ * The "How you'll practice" page: the path a word takes through the formats, as read-only steps,
+ * and under it the one format the learner can switch off here, as a card that is the switch.
  */
 data class StudyFormatsUiState(
     val intro: UiText,
-    /** The studied language's code, shown as the glyph of the source-only row. */
+    /** The studied language's code, shown as the glyph of the source-only card. */
     val languageCode: String,
-    val rows: List<StudyFormatRowUiState>,
+    /** The always-shown steps in ladder order, the order the formats unlock in. */
+    val steps: List<StudyFormatStepUiState>,
+    /** The hardest format, the last step of the path and the page's only setting. */
+    val sourceOnly: StudyFormatSwitchUiState,
 )
 
-/** The rows of the page in ladder order, the order the formats unlock in. */
-enum class StudyFormatRow(
-    /** The format the row switches, or null on a row that explains an always-on format. */
-    val format: StudyFormat?,
-) {
-    WORD_TO_TRANSLATION(StudyFormat.WORD_TO_TRANSLATION),
-    TRANSLATION_TO_WORD(null),
-    FILL_THE_GAP(null),
-    SPELLING(null),
-    LISTEN(null),
-    SOURCE_ONLY(StudyFormat.SOURCE_ONLY),
+/** The read-only steps of the path, in ladder order. */
+enum class StudyFormatStep {
+    WORD_TO_TRANSLATION,
+    TRANSLATION_TO_WORD,
+    FILL_THE_GAP,
+    SPELLING,
+    LISTEN,
 }
 
-data class StudyFormatRowUiState(
-    val row: StudyFormatRow,
+data class StudyFormatStepUiState(
+    val step: StudyFormatStep,
     val title: UiText,
     val description: UiText,
-    /** A short difficulty hint shown after the title, on the easiest and the hardest format only. */
-    val label: UiText?,
-    /** False only on a switchable row whose format is off. */
+)
+
+data class StudyFormatSwitchUiState(
+    /** The format the card switches. */
+    val format: StudyFormat,
+    val title: UiText,
+    val description: UiText,
+    /** The difficulty tag shown after the title. */
+    val label: UiText,
     val enabled: Boolean,
 )

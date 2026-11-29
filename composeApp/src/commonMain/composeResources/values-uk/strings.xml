@@ -656,7 +656,7 @@
     <string name="study_actions_explainer">Формати занять</string>
     <string name="study_actions_explainer_description">Різні формати повторення слова</string>
     <string name="study_explainer_title">Як ви будете займатися</string>
-    <string name="study_explainer_intro">Формати ускладнюються в міру запам'ятовування слова. Найпростіший і найскладніший — під ваш рівень.</string>
+    <string name="study_explainer_intro">Формати ускладнюються в міру запам'ятовування слова. Останній крок можна пропустити.</string>
     <string name="study_explainer_word_to_translation_title">Слово → переклад</string>
     <string name="study_explainer_word_to_translation">Бачите слово, згадуєте переклад.</string>
     <string name="study_explainer_translation_to_word_title">Переклад → слово</string>
@@ -669,7 +669,6 @@
     <string name="study_explainer_listen">Лише на слух, без тексту.</string>
     <string name="study_explainer_source_only_title">Лише %1$s</string>
     <string name="study_explainer_source_only">Пояснення без перекладу.</string>
-    <string name="study_explainer_label_easiest">Найпростіший</string>
     <string name="study_explainer_label_hardest">Найскладніший</string>
     <string name="study_explainer_done">Готово</string>
     <string name="study_remove_title">Видалити «%1$s» з «Моїх слів»?</string>
