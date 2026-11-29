@@ -273,8 +273,8 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
     private var currentUtterance: AVSpeechUtterance? = null
     private var currentGeneration: Long = -1
 
-    // The utterance most recently flushed or stopped; its callbacks may still be on their way.
-    private var flushedUtterance: AVSpeechUtterance? = null
+    // Whether the awaited utterance has reported any start-of-speech callback yet.
+    private var begun: Boolean = false
 
     fun setCallbacks(
         onStart: () -> Unit,
@@ -288,24 +288,27 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         currentUtterance = utterance
         currentGeneration = generation
         started = false
+        begun = false
     }
 
     fun clearUtterances() {
         // Forget the utterance so any pending callbacks are ignored
-        flushedUtterance = currentUtterance
         currentUtterance = null
         currentGeneration = -1
         started = false
+        begun = false
     }
 
     // Callbacks of a flushed utterance can arrive after the next one is registered, so each callback is
     // matched to the awaited utterance by reference (=== rather than isEqual, which may compare by value).
-    // Matching by text covers an OS that hands the delegate a different instance than the one passed to
-    // speakUtterance; the flushed utterance is excluded because a replay carries the same text.
-    private fun isCurrent(utterance: AVSpeechUtterance, matchByText: Boolean): Boolean {
+    private fun isCurrent(utterance: AVSpeechUtterance): Boolean = currentUtterance === utterance
+
+    // iOS 27.2 hands the delegate a different instance than the one passed to speakUtterance, so the
+    // reference never matches there and the text is all that is left to compare. A replay carries the
+    // same text as the utterance it flushed, which is why didFinish and didCancel add their own rules.
+    private fun hasCurrentText(utterance: AVSpeechUtterance): Boolean {
         val current = currentUtterance ?: return false
-        if (current === utterance) return true
-        return matchByText && utterance !== flushedUtterance && current.speechString == utterance.speechString
+        return current.speechString == utterance.speechString
     }
 
     // Does not ask synthesizer.isSpeaking(): the queue never holds a second utterance, and the flag is not
@@ -315,7 +318,16 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         currentUtterance = null
         currentGeneration = -1
         started = false
+        begun = false
         onSpeechEnded?.invoke(generation)
+    }
+
+    @ObjCSignatureOverride
+    override fun speechSynthesizer(
+        synthesizer: AVSpeechSynthesizer,
+        didStartSpeechUtterance: AVSpeechUtterance
+    ) {
+        if (isCurrent(didStartSpeechUtterance) || hasCurrentText(didStartSpeechUtterance)) begun = true
     }
 
     @ObjCSignatureOverride
@@ -323,7 +335,10 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         synthesizer: AVSpeechSynthesizer,
         didFinishSpeechUtterance: AVSpeechUtterance
     ) {
-        if (isCurrent(didFinishSpeechUtterance, matchByText = true)) {
+        // A finish matched by text only counts once the awaited utterance has begun: the finish of the
+        // previous utterance, still on its way when the same text is replayed, arrives before that.
+        val current = isCurrent(didFinishSpeechUtterance) || (begun && hasCurrentText(didFinishSpeechUtterance))
+        if (current) {
             endCurrent()
         } else {
             AppLogger.debug(TAG, null) { "Ignored didFinish of an utterance that is no longer awaited" }
@@ -335,10 +350,10 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         synthesizer: AVSpeechSynthesizer,
         didCancelSpeechUtterance: AVSpeechUtterance
     ) {
-        // By reference only: a cancel is what flushing the previous utterance produces, and replaying the
-        // same text must not end the new utterance. speak() and stop() report their own IDLE, so this is
-        // left for cancels the app did not ask for.
-        if (isCurrent(didCancelSpeechUtterance, matchByText = false)) endCurrent()
+        // By reference only: a cancel is what flushing the previous utterance produces, and it can arrive
+        // after the replay has begun, so the text cannot tell the two apart. speak() and stop() report
+        // their own IDLE; this is left for cancels the app did not ask for.
+        if (isCurrent(didCancelSpeechUtterance)) endCurrent()
     }
 
     override fun speechSynthesizer(
@@ -347,7 +362,9 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         utterance: AVSpeechUtterance
     ) {
         // A range callback delivered after the utterance ended must not flip the status back to SPEAKING.
-        if (!started && isCurrent(utterance, matchByText = true)) {
+        if (!isCurrent(utterance) && !hasCurrentText(utterance)) return
+        begun = true
+        if (!started) {
             started = true
             onStart?.invoke()
         }
