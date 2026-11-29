@@ -81,7 +81,8 @@ actual class TextToSpeechManager actual constructor(androidContext: Any?) : Spee
             ?: voicesForLanguage.firstOrNull()
         if (voiceForLanguage == null) {
             AppLogger.warn(TAG, "No iOS TTS voice available for ${language.code}", null)
-            statusListeners.values.toList().forEach { it(TTSStatus.IDLE) }
+            // Nothing will play: silence whatever still does, so the IDLE reported here is true.
+            stop()
             return
         }
         currentVoice = voiceForLanguage
@@ -89,13 +90,21 @@ actual class TextToSpeechManager actual constructor(androidContext: Any?) : Spee
     }
 
     actual override fun speak(text: String) {
-        // Stop any current speech first - maintains consistent behavior regardless of text/voice state
-        synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
-        if (text.isEmpty()) return
-        val voice = currentVoice ?: run {
-            AppLogger.warn(TAG, "Cannot play iOS speech without a selected voice", null)
+        // Nothing will follow the flush on these paths, so end the current speech through stop(), which
+        // reports IDLE itself instead of waiting for a cancel callback.
+        if (text.isEmpty()) {
+            stop()
             return
         }
+        val voice = currentVoice ?: run {
+            AppLogger.warn(TAG, "Cannot play iOS speech without a selected voice", null)
+            stop()
+            return
+        }
+        // Forget the current utterance BEFORE flushing it: its cancel callback (which may run inside the
+        // flush) must not report IDLE and release the audio session when a new utterance follows at once.
+        delegate.clearUtterances()
+        synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
         // Increment generation for the new utterance
         speechGeneration++
         activateAudioSession()
@@ -182,7 +191,7 @@ actual class TextToSpeechManager actual constructor(androidContext: Any?) : Spee
 
     // iOS exposes a single system synthesizer; there is no engine to rebind.
     actual override fun stop() {
-        // Clear map BEFORE stopping so any sync callback is ignored (generation won't match)
+        // Forget the utterance BEFORE stopping so its cancel callback is ignored; IDLE is reported below
         delegate.clearUtterances()
         // Stop synthesizer to cancel any queued utterances
         synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
@@ -198,11 +207,9 @@ actual class TextToSpeechManager actual constructor(androidContext: Any?) : Spee
     actual override fun removeOnStatusChangeListener(key: Any) {
         statusListeners.remove(key)
     }
-
-    private companion object {
-        const val TAG = "TextToSpeechManager"
-    }
 }
+
+private const val TAG = "TextToSpeechManager"
 
 private fun AVSpeechSynthesisVoice.isEnabledByDefault(): Boolean {
     val canReadVoiceTraits = hasVoiceTraits()
@@ -262,9 +269,12 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
 
     private var started: Boolean = false
 
-    // Map utterance to its generation - allows correct generation lookup in async callbacks
-    private val utteranceGenerations = mutableMapOf<AVSpeechUtterance, Long>()
-    private var currentGeneration: Long = 0
+    // The one utterance whose end is still awaited (speak() always flushes the queue first), and its generation.
+    private var currentUtterance: AVSpeechUtterance? = null
+    private var currentGeneration: Long = -1
+
+    // The utterance most recently flushed or stopped; its callbacks may still be on their way.
+    private var flushedUtterance: AVSpeechUtterance? = null
 
     fun setCallbacks(
         onStart: () -> Unit,
@@ -275,21 +285,37 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
     }
 
     fun registerUtterance(utterance: AVSpeechUtterance, generation: Long) {
-        // Clear old entries to prevent memory leak if callbacks never fire
-        // (we use queue-flush behavior, so only one utterance at a time)
-        utteranceGenerations.clear()
+        currentUtterance = utterance
         currentGeneration = generation
-        utteranceGenerations[utterance] = generation
+        started = false
     }
 
     fun clearUtterances() {
-        // Clear map and reset generation so any pending callbacks are ignored
-        utteranceGenerations.clear()
+        // Forget the utterance so any pending callbacks are ignored
+        flushedUtterance = currentUtterance
+        currentUtterance = null
         currentGeneration = -1
+        started = false
     }
 
-    private fun getAndRemoveGeneration(utterance: AVSpeechUtterance): Long {
-        return utteranceGenerations.remove(utterance) ?: -1
+    // Callbacks of a flushed utterance can arrive after the next one is registered, so each callback is
+    // matched to the awaited utterance by reference (=== rather than isEqual, which may compare by value).
+    // Matching by text covers an OS that hands the delegate a different instance than the one passed to
+    // speakUtterance; the flushed utterance is excluded because a replay carries the same text.
+    private fun isCurrent(utterance: AVSpeechUtterance, matchByText: Boolean): Boolean {
+        val current = currentUtterance ?: return false
+        if (current === utterance) return true
+        return matchByText && utterance !== flushedUtterance && current.speechString == utterance.speechString
+    }
+
+    // Does not ask synthesizer.isSpeaking(): the queue never holds a second utterance, and the flag is not
+    // guaranteed to be cleared yet while the end callback runs.
+    private fun endCurrent() {
+        val generation = currentGeneration
+        currentUtterance = null
+        currentGeneration = -1
+        started = false
+        onSpeechEnded?.invoke(generation)
     }
 
     @ObjCSignatureOverride
@@ -297,11 +323,10 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         synthesizer: AVSpeechSynthesizer,
         didFinishSpeechUtterance: AVSpeechUtterance
     ) {
-        started = false
-        val utteranceGeneration = getAndRemoveGeneration(didFinishSpeechUtterance)
-        // Only notify if this utterance's generation matches current, is valid (>0), and nothing else queued
-        if (utteranceGeneration > 0 && utteranceGeneration == currentGeneration && !synthesizer.isSpeaking()) {
-            onSpeechEnded?.invoke(utteranceGeneration)
+        if (isCurrent(didFinishSpeechUtterance, matchByText = true)) {
+            endCurrent()
+        } else {
+            AppLogger.debug(TAG, null) { "Ignored didFinish of an utterance that is no longer awaited" }
         }
     }
 
@@ -310,12 +335,10 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         synthesizer: AVSpeechSynthesizer,
         didCancelSpeechUtterance: AVSpeechUtterance
     ) {
-        started = false
-        val utteranceGeneration = getAndRemoveGeneration(didCancelSpeechUtterance)
-        // Only notify if this utterance's generation matches current, is valid (>0), and nothing else queued
-        if (utteranceGeneration > 0 && utteranceGeneration == currentGeneration && !synthesizer.isSpeaking()) {
-            onSpeechEnded?.invoke(utteranceGeneration)
-        }
+        // By reference only: a cancel is what flushing the previous utterance produces, and replaying the
+        // same text must not end the new utterance. speak() and stop() report their own IDLE, so this is
+        // left for cancels the app did not ask for.
+        if (isCurrent(didCancelSpeechUtterance, matchByText = false)) endCurrent()
     }
 
     override fun speechSynthesizer(
@@ -323,7 +346,8 @@ private class TTSDelegate : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         willSpeakRangeOfSpeechString: CValue<NSRange>,
         utterance: AVSpeechUtterance
     ) {
-        if (!started) {
+        // A range callback delivered after the utterance ended must not flip the status back to SPEAKING.
+        if (!started && isCurrent(utterance, matchByText = true)) {
             started = true
             onStart?.invoke()
         }
