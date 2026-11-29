@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">заняткі</string>
     <string name="stats_legend_missed">пропуск</string>
     <string name="stats_active_days_all_time">усяго актыўных дзён</string>
-    <string name="stats_effort_section">Актыўнасць за тыдзень</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">картка</item>
-        <item quantity="few">карткі</item>
-        <item quantity="many">картак</item>
-        <item quantity="other">карткі</item>
+    <string name="stats_activity_section">Актыўнасць</string>
+    <string name="stats_week_this">Гэты тыдзень</string>
+    <string name="stats_week_last">Мінулы тыдзень</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d тыдзень таму</item>
+        <item quantity="few">%1$d тыдні таму</item>
+        <item quantity="many">%1$d тыдняў таму</item>
+        <item quantity="other">%1$d тыдня таму</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Папярэдні тыдзень</string>
+    <string name="stats_next_week">Наступны тыдзень</string>
+    <string name="stats_week_change_up">на %1$s больш, чым тыднем раней</string>
+    <string name="stats_week_change_down">на %1$s менш, чым тыднем раней</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">значэнне захавана</item>
+        <item quantity="few">значэнні захавана</item>
+        <item quantity="many">значэнняў захавана</item>
+        <item quantity="other">значэння захавана</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">картка паўторана</item>
+        <item quantity="few">карткі паўторана</item>
+        <item quantity="many">картак паўторана</item>
+        <item quantity="other">карткі паўторана</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">значэнне паўторана</item>
+        <item quantity="few">значэнні паўторана</item>
+        <item quantity="many">значэнняў паўторана</item>
+        <item quantity="other">значэння паўторана</item>
+    </plurals>
+    <string name="stats_time_studied">заняткаў</string>
+    <string name="stats_streak_section">Серыя</string>
     <string name="duration_unit_minutes">хв</string>
     <string name="duration_unit_hours">гадз</string>
-    <string name="stats_today_label">сёння</string>
-    <string name="stats_this_week_label">за тыдзень</string>
     <string name="stats_library_section">Мой запас слоў</string>
     <string name="list_detail_load_error">Не ўдалося загрузіць спіс. Праверце злучэнне і паспрабуйце зноў.</string>
     <string name="list_detail_empty">Словы з гэтага спіса недаступныя ў спампаваным слоўніку.</string>

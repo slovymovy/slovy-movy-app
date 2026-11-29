@@ -409,6 +409,126 @@ class StatsScreenDataTest : BaseTest() {
         assertEquals(1, data.pipeline.sumOf { it.count })
     }
 
+    @Test
+    fun week_activity_counts_one_monday_to_sunday_week() {
+        // 2026-05-10 is a Sunday, so its week starts on Monday 2026-05-04.
+        val weekStart = StatsService.weekStart(today)
+        assertEquals(LocalDate(2026, 5, 4), weekStart)
+        val cardId = Uuid.random()
+        insertCard(
+            senseId = Uuid.random(),
+            lemmaId = Uuid.random(),
+            state = CardState.REVIEW,
+            stability = 1.0,
+            cardId = cardId
+        )
+        val previousSunday = LocalDate(2026, 5, 3).atStartOfDayIn(tz) + 23.hours
+        val monday = LocalDate(2026, 5, 4).atStartOfDayIn(tz)
+        val sunday = today.atStartOfDayIn(tz) + 23.hours
+        val nextMonday = LocalDate(2026, 5, 11).atStartOfDayIn(tz)
+        insertReviewLog(cardId, previousSunday, durationMs = 5.minutes.inWholeMilliseconds)
+        insertReviewLog(cardId, monday, durationMs = 2.minutes.inWholeMilliseconds)
+        insertReviewLog(cardId, sunday, durationMs = 1.minutes.inWholeMilliseconds)
+        insertReviewLog(cardId, nextMonday, durationMs = 9.minutes.inWholeMilliseconds)
+        insertFavorite(senseId = Uuid.random(), lemma = "before", createdAt = previousSunday)
+        insertFavorite(senseId = Uuid.random(), lemma = "first", createdAt = monday)
+        insertFavorite(senseId = Uuid.random(), lemma = "last", createdAt = sunday)
+        insertFavorite(senseId = Uuid.random(), lemma = "after", createdAt = nextMonday)
+
+        val service = newService()
+        assertEquals(
+            StatsWeekActivity(meaningsSaved = 2, reviews = 2, meaningsReviewed = 1, minutes = 3),
+            service.weekActivity("en", weekStart, tz),
+            "Only Monday through Sunday of the week counts",
+        )
+        assertEquals(
+            StatsWeekActivity(meaningsSaved = 1, reviews = 1, meaningsReviewed = 1, minutes = 5),
+            service.weekActivity("en", LocalDate(2026, 4, 27), tz),
+            "The week before holds what happened on its Sunday",
+        )
+    }
+
+    @Test
+    fun week_activity_is_scoped_to_lang_code() {
+        val cardId = Uuid.random()
+        insertCard(
+            senseId = Uuid.random(),
+            lemmaId = Uuid.random(),
+            state = CardState.REVIEW,
+            stability = 1.0,
+            cardId = cardId,
+            langCode = "nl"
+        )
+        insertReviewLog(cardId, nowInstant)
+        insertFavorite(senseId = Uuid.random(), lemma = "woord", langCode = "nl")
+
+        val service = newService()
+        val weekStart = StatsService.weekStart(today)
+        assertEquals(
+            StatsWeekActivity(meaningsSaved = 0, reviews = 0, meaningsReviewed = 0, minutes = 0),
+            service.weekActivity("en", weekStart, tz),
+        )
+        assertEquals(
+            StatsWeekActivity(meaningsSaved = 1, reviews = 1, meaningsReviewed = 1, minutes = 1),
+            service.weekActivity("nl", weekStart, tz),
+        )
+    }
+
+    @Test
+    fun first_activity_date_is_the_earlier_of_first_review_and_first_saved_meaning() {
+        assertNull(newService().statsScreenData("en", today, tz).firstActivityDate)
+
+        val cardId = Uuid.random()
+        insertCard(
+            senseId = Uuid.random(),
+            lemmaId = Uuid.random(),
+            state = CardState.REVIEW,
+            stability = 1.0,
+            cardId = cardId
+        )
+        insertReviewLog(cardId, LocalDate(2026, 4, 20).atStartOfDayIn(tz) + 9.hours)
+        assertEquals(LocalDate(2026, 4, 20), newService().statsScreenData("en", today, tz).firstActivityDate)
+
+        insertFavorite(
+            senseId = Uuid.random(),
+            lemma = "early",
+            createdAt = LocalDate(2026, 3, 2).atStartOfDayIn(tz) + 9.hours,
+        )
+        insertFavorite(
+            senseId = Uuid.random(),
+            lemma = "vroeg",
+            langCode = "nl",
+            createdAt = LocalDate(2026, 1, 1).atStartOfDayIn(tz),
+        )
+        assertEquals(LocalDate(2026, 3, 2), newService().statsScreenData("en", today, tz).firstActivityDate)
+    }
+
+    @Test
+    fun saved_sense_ids_are_the_meanings_the_pipeline_counts() {
+        val queued = Uuid.random()
+        val inRotation = Uuid.random()
+        insertFavorite(senseId = queued, lemma = "queued")
+        insertFavorite(senseId = inRotation, lemma = "rotation", activatedAt = nowInstant.toEpochMilliseconds())
+        insertCard(senseId = inRotation, lemmaId = Uuid.random(), state = CardState.REVIEW, stability = 1.0)
+        insertCard(
+            senseId = Uuid.random(),
+            lemmaId = Uuid.random(),
+            state = CardState.REVIEW,
+            stability = 1.0,
+            suspended = true
+        )
+        insertFavorite(senseId = Uuid.random(), lemma = "woord", langCode = "nl")
+
+        val service = newService()
+        val ids = service.savedSenseIds("en")
+        assertEquals(setOf(queued.toString(), inRotation.toString()), ids.toSet())
+        assertEquals(
+            service.statsScreenData("en", today, tz).pipeline.sumOf { it.count },
+            ids.size,
+            "The breakdown covers exactly the meanings the total counts",
+        )
+    }
+
     private fun newService(): StatsService = StatsService(
         learning = queries,
         clock = object : Clock {
@@ -450,12 +570,13 @@ class StatsScreenDataTest : BaseTest() {
         lemma: String,
         langCode: String = "en",
         activatedAt: Long? = null,
+        createdAt: Instant = nowInstant,
     ) {
         queries.insertFavorite(
             sense_id = senseId.toString(),
             lang_code = langCode,
             lemma = lemma,
-            created_at = nowInstant.toEpochMilliseconds(),
+            created_at = createdAt.toEpochMilliseconds(),
             activated_at = activatedAt,
         )
     }

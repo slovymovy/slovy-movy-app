@@ -66,6 +66,7 @@ fun StatsScreen(
         onSelectedLanguageChange = { viewModel.setSelectedLanguage(it) },
         onLanguageDropdownExpandedChange = { viewModel.setLanguageDropdownExpanded(it) },
         onStepMonth = { viewModel.stepMonth(it) },
+        onStepWeek = { viewModel.stepWeek(it) },
         onNavigateToSearch = onNavigateToSearch,
         onNavigateToFavorites = onNavigateToFavorites,
         onNavigateToSettings = onNavigateToSettings,
@@ -81,6 +82,7 @@ fun StatsScreenContent(
     onSelectedLanguageChange: (Language) -> Unit = {},
     onLanguageDropdownExpandedChange: (Boolean) -> Unit = {},
     onStepMonth: (Int) -> Unit = {},
+    onStepWeek: (Int) -> Unit = {},
     onNavigateToSearch: () -> Unit = {},
     onNavigateToFavorites: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
@@ -118,11 +120,12 @@ fun StatsScreenContent(
                     .padding(top = AppSpacing.xs, bottom = AppSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.mdPlus),
             ) {
-                StreakCard(state = state, onStepMonth = onStepMonth)
-                SectionHeader(text = stringResource(Res.string.stats_effort_section))
-                EffortCard(state = state)
                 SectionHeader(text = stringResource(Res.string.stats_library_section))
-                LibraryCard(state = state)
+                VocabularyCard(state = state)
+                SectionHeader(text = stringResource(Res.string.stats_activity_section))
+                ActivityCard(state = state, onStepWeek = onStepWeek)
+                SectionHeader(text = stringResource(Res.string.stats_streak_section))
+                StreakCard(state = state, onStepMonth = onStepMonth)
             }
         }
     }

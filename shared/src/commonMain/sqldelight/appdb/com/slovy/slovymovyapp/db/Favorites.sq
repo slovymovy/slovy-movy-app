@@ -179,6 +179,24 @@ WHERE sense_id = ? AND lang_code = ?;
 countFavorites:
 SELECT COUNT(*) FROM favorites;
 
+selectPendingFavoriteSenseIdsByLang:
+SELECT sense_id
+FROM favorites
+WHERE lang_code = :lang_code
+  AND activated_at IS NULL;
+
+countFavoritesCreatedBetween:
+SELECT COUNT(*)
+FROM favorites
+WHERE lang_code = :lang_code
+  AND created_at >= :start_inclusive
+  AND created_at < :end_exclusive;
+
+selectFirstFavoriteCreatedAtByLang:
+SELECT MIN(created_at) AS first_created_at
+FROM favorites
+WHERE lang_code = :lang_code;
+
 -- Card queries.
 insertCard:
 INSERT OR IGNORE INTO card(
@@ -580,6 +598,14 @@ WHERE c.lang_code = :lang_code
 
 countReviewsBetween:
 SELECT COUNT(*)
+FROM review_log r INDEXED BY idx_review_log_recent
+JOIN card c ON c.id = r.card_id
+WHERE c.lang_code = :lang_code
+  AND r.reviewed_at >= :start_inclusive
+  AND r.reviewed_at < :end_exclusive;
+
+countReviewedSensesBetween:
+SELECT COUNT(DISTINCT c.sense_id)
 FROM review_log r INDEXED BY idx_review_log_recent
 JOIN card c ON c.id = r.card_id
 WHERE c.lang_code = :lang_code

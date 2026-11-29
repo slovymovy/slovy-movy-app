@@ -54,7 +54,7 @@ class StatsService(
         trace.putAttributes(mapOf("lang" to langCode))
         val todayStartMs = today.atStartOfDayIn(timeZone).toEpochMilliseconds()
         val tomorrowStartMs = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(timeZone).toEpochMilliseconds()
-        val weekStartDate = today.minus(today.dayOfWeek.ordinal, DateTimeUnit.DAY)
+        val weekStartDate = weekStart(today)
         val weekStartMs = weekStartDate.atStartOfDayIn(timeZone).toEpochMilliseconds()
 
         val reviewsToday = learning.countReviewsBetween(
@@ -85,6 +85,11 @@ class StatsService(
         val practicedDays = practicedDays(langCode = langCode, timeZone = timeZone)
         val streakDays = computeStreak(today = today, practicedDays = practicedDays)
         val activeDaysTotal = practicedDays.size
+        val firstFavoriteDate = learning.selectFirstFavoriteCreatedAtByLang(langCode)
+            .executeAsOne()
+            .first_created_at
+            ?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(timeZone).date }
+        val firstActivityDate = listOfNotNull(practicedDays.minOrNull(), firstFavoriteDate).minOrNull()
 
         val practiceLog = practicedDays
             .asSequence()
@@ -124,7 +129,54 @@ class StatsService(
             pipeline = pipeline,
             delayedDueLemmaCount = delayedDueLemmaCount,
             delayedDueCardCount = delayedDueCardCount,
+            firstActivityDate = firstActivityDate,
         )
+    }
+
+    /** Totals for the week that starts on [weekStart], which must be a week start as [weekStart] returns it. */
+    @OptIn(ExperimentalTime::class)
+    fun weekActivity(
+        langCode: String,
+        weekStart: LocalDate,
+        timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    ): StatsWeekActivity {
+        val startMs = weekStart.atStartOfDayIn(timeZone).toEpochMilliseconds()
+        val endMs = weekStart.plus(DAYS_IN_WEEK, DateTimeUnit.DAY).atStartOfDayIn(timeZone).toEpochMilliseconds()
+        return StatsWeekActivity(
+            meaningsSaved = learning.countFavoritesCreatedBetween(
+                lang_code = langCode,
+                start_inclusive = startMs,
+                end_exclusive = endMs,
+            ).executeAsOne().toInt(),
+            reviews = learning.countReviewsBetween(
+                lang_code = langCode,
+                start_inclusive = startMs,
+                end_exclusive = endMs,
+            ).executeAsOne().toInt(),
+            meaningsReviewed = learning.countReviewedSensesBetween(
+                lang_code = langCode,
+                start_inclusive = startMs,
+                end_exclusive = endMs,
+            ).executeAsOne().toInt(),
+            minutes = durationMsToDisplayMinutes(
+                learning.sumReviewDurationBetween(
+                    lang_code = langCode,
+                    start_inclusive = startMs,
+                    end_exclusive = endMs,
+                ).executeAsOne(),
+            ),
+        )
+    }
+
+    /**
+     * Sense ids of the meanings the pipeline counts for [langCode]: those still queued and those
+     * with a card in rotation. It is the same population as the meanings total, so a breakdown of
+     * it cannot add up to more than that total.
+     */
+    fun savedSenseIds(langCode: String): List<String> {
+        val queued = learning.selectPendingFavoriteSenseIdsByLang(langCode).executeAsList()
+        val inRotation = learning.selectCardSchedulingByLang(langCode).executeAsList().map { it.sense_id.toString() }
+        return (queued + inRotation).distinct()
     }
 
     private fun computeStreak(today: LocalDate, practicedDays: Set<LocalDate>): Int {
@@ -229,6 +281,12 @@ class StatsService(
         )
     }
 
+    companion object {
+        const val DAYS_IN_WEEK = 7
+
+        /** The Monday of the week [date] falls in. */
+        fun weekStart(date: LocalDate): LocalDate = date.minus(date.dayOfWeek.ordinal, DateTimeUnit.DAY)
+    }
 }
 
 private fun durationMsToDisplayMinutes(durationMs: Long): Int = durationMs

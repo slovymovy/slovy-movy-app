@@ -397,6 +397,9 @@ SELECT sense_id, lemma_pos_id FROM lemma_pos_sense_hint WHERE sense_id IN ?;
 selectLemmaPosHintsByLemmaPosId:
 SELECT sense_id, lemma_pos_id FROM lemma_pos_sense_hint WHERE lemma_pos_id = ?;
 
+selectSenseLevelsBySenseIds:
+SELECT sense_id, learner_level FROM sense WHERE sense_id IN ?;
+
 selectSensesForList:
 SELECT s.sense_id, l.lemma, s.sense_definition, s.learner_level, s.frequency
 FROM sense s

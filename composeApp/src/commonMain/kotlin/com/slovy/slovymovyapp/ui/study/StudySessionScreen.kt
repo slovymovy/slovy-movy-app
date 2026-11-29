@@ -143,6 +143,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.slovy.slovymovyapp.data.learning.spelling.SpellingChecker
@@ -244,6 +245,10 @@ private val TypedMissUnderlineHeight = 3.dp
 private const val TypedPromptMaxLines = 3
 private val TypedFieldMinFontSize = 14.sp
 private val TypedResultLineMinFontSize = 16.sp
+private val TypedHeadlineMinFontSize = 14.sp
+private val TypedHeadlineFallbackLineHeight = 1.25.em
+private const val TypedFitMaxAttempts = 4
+private const val TypedFitSafetyFactor = 0.995f
 private val TypedLengthSlotMinWidth = 3.dp
 private val TypedCheckMinSize = 18.dp
 private val TypedCheckMaxSize = 30.dp
@@ -1940,49 +1945,114 @@ private fun typedResultLineStyle(): TextStyle =
     )
 
 /**
- * One captioned line of a typed result: the caption, the word, and what sits after the word.
- * [trailing] receives the height the word actually rendered at, so a mark beside it can scale.
+ * One captioned line of a typed result: the caption, the word with an optional check, and what
+ * sits after them.
  */
 @Composable
 private fun TypedResultLine(
     caption: String,
     text: AnnotatedString,
     style: TextStyle,
-    trailing: @Composable (lineHeight: Dp) -> Unit,
+    showCheck: Boolean,
+    trailing: @Composable () -> Unit,
 ) {
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val textMeasurer = rememberTextMeasurer()
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.xs)) {
         StudyEyebrow(text = caption, textAlign = TextAlign.Start, compact = true)
         Row(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Measured and shrunk by hand: TextAutoSize does not shrink on iOS, and a long word
-            // must not push the check or the speaker off the row.
-            BoxWithConstraints(modifier = Modifier.weight(1f, fill = false)) {
-                val availablePx = with(LocalDensity.current) { maxWidth.toPx() }
-                val fitted = remember(text, style, availablePx) {
-                    val naturalPx = textMeasurer.measure(text, style).size.width.toFloat()
-                    if (naturalPx <= availablePx) {
-                        style
-                    } else {
-                        val scaled = style.fontSize * (availablePx / naturalPx)
-                        style.copy(fontSize = if (scaled < TypedResultLineMinFontSize) TypedResultLineMinFontSize else scaled)
-                    }
-                }
-                Text(
-                    text = text,
-                    style = fitted,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    onTextLayout = { layout = it },
-                )
-            }
-            trailing(with(LocalDensity.current) { (layout?.size?.height ?: 0).toDp() })
+            TypedFittedWord(
+                text = text,
+                style = style,
+                minFontSize = TypedResultLineMinFontSize,
+                showCheck = showCheck,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            trailing()
         }
     }
 }
+
+/**
+ * A one-line word shrunk to the width it is given, with the check for a correct answer right
+ * after it when asked. Measured and shrunk by hand: TextAutoSize does not shrink on iOS, and a
+ * long word must not push the check or the speaker off the row.
+ *
+ * The word and the check are sized here in one pass, from the width alone. The check follows the
+ * height of the word, and the word has to leave room for the check; settling that between two
+ * siblings through a layout callback let a long word flip between two sizes on every frame. So
+ * the word is fitted against the largest check and the check is then drawn at the size the word
+ * came out at.
+ */
+@Composable
+private fun TypedFittedWord(
+    text: AnnotatedString,
+    style: TextStyle,
+    minFontSize: TextUnit,
+    showCheck: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier = modifier) {
+        val availablePx = with(density) { maxWidth.toPx() }
+        // The measurer and the density are keys: a font-scale change keeps the width and the sp
+        // sizes, yet the word no longer measures the same.
+        val fitted = remember(text, style, availablePx, minFontSize, showCheck, textMeasurer, density) {
+            val natural = textMeasurer.measure(text = text, style = style, maxLines = 1, softWrap = false)
+            // The check at the word's natural size is the largest it can be: shrinking the word
+            // only shrinks the check.
+            val reservedPx = if (showCheck) {
+                with(density) { (typedCheckSize(natural.size.height.toDp()) + AppSpacing.sm).toPx() }
+            } else {
+                0f
+            }
+            val room = (availablePx - reservedPx).coerceAtLeast(1f)
+            var fittedStyle = style
+            var measured = natural
+            // Glyph advances do not scale exactly with the font size, so one proportional step
+            // can land a pixel or two wide; scale again from what was measured until it fits.
+            var attempts = 0
+            while (measured.size.width > room && fittedStyle.fontSize > minFontSize && attempts < TypedFitMaxAttempts) {
+                val scaled = fittedStyle.fontSize * (room / measured.size.width) * TypedFitSafetyFactor
+                fittedStyle = fittedStyle.copy(fontSize = if (scaled < minFontSize) minFontSize else scaled)
+                measured = textMeasurer.measure(text = text, style = fittedStyle, maxLines = 1, softWrap = false)
+                attempts++
+            }
+            FittedWord(
+                style = fittedStyle,
+                lineHeightPx = measured.size.height,
+                wraps = measured.size.width > room,
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = text,
+                style = fitted.style,
+                color = MaterialTheme.colorScheme.onSurface,
+                // At the size floor a very long word breaks onto a second line: on a spelling
+                // card every letter has to stay readable, so it is never cut off.
+                maxLines = if (fitted.wraps) 2 else 1,
+                softWrap = fitted.wraps,
+                // The word gives way to the check, not the other way round.
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (showCheck) {
+                TypedCorrectCheck(checkSize = typedCheckSize(with(density) { fitted.lineHeightPx.toDp() }))
+            }
+        }
+    }
+}
+
+/**
+ * The style a word was fitted to, the height of one line in that style, and whether the word is
+ * still too wide at the smallest size and has to wrap.
+ */
+private data class FittedWord(val style: TextStyle, val lineHeightPx: Int, val wraps: Boolean)
 
 /**
  * "You typed" over the attempt exactly as entered, then "Correct spelling" over the lemma with the
@@ -2014,6 +2084,7 @@ private fun TypedComparisonBlock(
             }
         },
         style = style,
+        showCheck = false,
         trailing = {},
     )
     TypedResultLine(
@@ -2034,6 +2105,7 @@ private fun TypedComparisonBlock(
             AnnotatedString(lemma)
         },
         style = style,
+        showCheck = false,
         trailing = { speaker() },
     )
 }
@@ -2053,12 +2125,14 @@ private fun TypedSynonymBlock(
         caption = stringResource(Res.string.study_typed_synonym),
         text = AnnotatedString(result.attempt),
         style = lemmaStyle.copy(fontSize = MaterialTheme.typography.headlineMedium.fontSize),
-        trailing = { lineHeight -> TypedCorrectCheck(checkSize = typedCheckSize(lineHeight)) },
+        showCheck = true,
+        trailing = {},
     )
     TypedResultLine(
         caption = stringResource(Res.string.study_typed_expected),
         text = AnnotatedString(lemma),
         style = lemmaStyle,
+        showCheck = false,
         trailing = { speaker() },
     )
 }
@@ -2304,7 +2378,6 @@ private fun StudyCardBackContent(
         if (comparison == null) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             // A correct typed answer is a one-line lemma with a check and the speaker beside it;
             // those sit on the text's centre line, which may have shrunk to make room for them.
-            var headlineLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
                 verticalAlignment = if (typedResult is StudyTypedResultUiState.Correct) {
@@ -2331,27 +2404,26 @@ private fun StudyCardBackContent(
                 ) else null
                 if (typedResult is StudyTypedResultUiState.Correct) {
                     // Hint letters keep their colour so the learner sees what they were given.
-                    Text(
+                    TypedFittedWord(
                         text = markedWord(
                             word = back.headline,
                             positions = typedResult.hintedPositions,
                             color = MaterialTheme.colorScheme.primary,
                             underline = false,
                         ),
-                        style = headlineStyle,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Start,
-                        maxLines = 1,
-                        autoSize = headlineAutoSize,
-                        onTextLayout = { headlineLayout = it },
+                        // A relative line height, so a long word that shrank gets a line, and
+                        // with it a check, in proportion rather than one that dwarfs it.
+                        style = headlineStyle.copy(
+                            lineHeight = if (headlineStyle.lineHeight.isSp && headlineStyle.fontSize.isSp) {
+                                (headlineStyle.lineHeight.value / headlineStyle.fontSize.value).em
+                            } else {
+                                TypedHeadlineFallbackLineHeight
+                            },
+                        ),
+                        minFontSize = TypedHeadlineMinFontSize,
+                        showCheck = true,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    // Scaled to the line the lemma actually rendered at, so a long word that
-                    // shrank gets a check in proportion rather than one that dwarfs it.
-                    val lineHeight = with(LocalDensity.current) {
-                        (headlineLayout?.size?.height ?: 0).toDp()
-                    }
-                    TypedCorrectCheck(checkSize = typedCheckSize(lineHeight))
                 } else {
                     StudyTaggedText(
                         text = back.headline,

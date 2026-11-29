@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">geoefend</string>
     <string name="stats_legend_missed">gemist</string>
     <string name="stats_active_days_all_time">totaal dagen actief</string>
-    <string name="stats_effort_section">Activiteit deze week</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">kaart</item>
-        <item quantity="few">kaarten</item>
-        <item quantity="many">kaarten</item>
-        <item quantity="other">kaarten</item>
+    <string name="stats_activity_section">Activiteit</string>
+    <string name="stats_week_this">Deze week</string>
+    <string name="stats_week_last">Vorige week</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d week geleden</item>
+        <item quantity="few">%1$d weken geleden</item>
+        <item quantity="many">%1$d weken geleden</item>
+        <item quantity="other">%1$d weken geleden</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Vorige week</string>
+    <string name="stats_next_week">Volgende week</string>
+    <string name="stats_week_change_up">%1$s meer dan de week ervoor</string>
+    <string name="stats_week_change_down">%1$s minder dan de week ervoor</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">betekenis opgeslagen</item>
+        <item quantity="few">betekenissen opgeslagen</item>
+        <item quantity="many">betekenissen opgeslagen</item>
+        <item quantity="other">betekenissen opgeslagen</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">kaart herhaald</item>
+        <item quantity="few">kaarten herhaald</item>
+        <item quantity="many">kaarten herhaald</item>
+        <item quantity="other">kaarten herhaald</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">betekenis herhaald</item>
+        <item quantity="few">betekenissen herhaald</item>
+        <item quantity="many">betekenissen herhaald</item>
+        <item quantity="other">betekenissen herhaald</item>
+    </plurals>
+    <string name="stats_time_studied">gestudeerd</string>
+    <string name="stats_streak_section">Streak</string>
     <string name="duration_unit_minutes">min</string>
     <string name="duration_unit_hours">u</string>
-    <string name="stats_today_label">vandaag</string>
-    <string name="stats_this_week_label">deze week</string>
     <string name="stats_library_section">Mijn woordenschat</string>
     <string name="list_detail_load_error">Kan deze lijst niet laden. Controleer je verbinding en probeer het opnieuw.</string>
     <string name="list_detail_empty">Geen woorden uit deze lijst beschikbaar in het gedownloade woordenboek.</string>

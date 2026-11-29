@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">geübt</string>
     <string name="stats_legend_missed">verpasst</string>
     <string name="stats_active_days_all_time">aktive Tage insgesamt</string>
-    <string name="stats_effort_section">Aktivität dieser Woche</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">Karte</item>
-        <item quantity="few">Karten</item>
-        <item quantity="many">Karten</item>
-        <item quantity="other">Karten</item>
+    <string name="stats_activity_section">Aktivität</string>
+    <string name="stats_week_this">Diese Woche</string>
+    <string name="stats_week_last">Letzte Woche</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">vor %1$d Woche</item>
+        <item quantity="few">vor %1$d Wochen</item>
+        <item quantity="many">vor %1$d Wochen</item>
+        <item quantity="other">vor %1$d Wochen</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Vorherige Woche</string>
+    <string name="stats_next_week">Nächste Woche</string>
+    <string name="stats_week_change_up">%1$s mehr als in der Vorwoche</string>
+    <string name="stats_week_change_down">%1$s weniger als in der Vorwoche</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">Bedeutung gespeichert</item>
+        <item quantity="few">Bedeutungen gespeichert</item>
+        <item quantity="many">Bedeutungen gespeichert</item>
+        <item quantity="other">Bedeutungen gespeichert</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">Karte wiederholt</item>
+        <item quantity="few">Karten wiederholt</item>
+        <item quantity="many">Karten wiederholt</item>
+        <item quantity="other">Karten wiederholt</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">Bedeutung wiederholt</item>
+        <item quantity="few">Bedeutungen wiederholt</item>
+        <item quantity="many">Bedeutungen wiederholt</item>
+        <item quantity="other">Bedeutungen wiederholt</item>
+    </plurals>
+    <string name="stats_time_studied">gelernt</string>
+    <string name="stats_streak_section">Serie</string>
     <string name="duration_unit_minutes">Min.</string>
     <string name="duration_unit_hours">Std.</string>
-    <string name="stats_today_label">heute</string>
-    <string name="stats_this_week_label">diese Woche</string>
     <string name="stats_library_section">Mein Wortschatz</string>
     <string name="list_detail_load_error">Diese Liste konnte nicht geladen werden. Prüfe deine Verbindung und versuch es erneut.</string>
     <string name="list_detail_empty">Aus dieser Liste sind im heruntergeladenen Wörterbuch keine Wörter verfügbar.</string>

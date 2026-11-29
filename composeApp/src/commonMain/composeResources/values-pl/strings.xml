@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">ćwiczone</string>
     <string name="stats_legend_missed">pominięte</string>
     <string name="stats_active_days_all_time">wszystkie aktywne dni</string>
-    <string name="stats_effort_section">Aktywność w tym tygodniu</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">karta</item>
-        <item quantity="few">karty</item>
-        <item quantity="many">kart</item>
-        <item quantity="other">kart</item>
+    <string name="stats_activity_section">Aktywność</string>
+    <string name="stats_week_this">Ten tydzień</string>
+    <string name="stats_week_last">Zeszły tydzień</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d tydzień temu</item>
+        <item quantity="few">%1$d tygodnie temu</item>
+        <item quantity="many">%1$d tygodni temu</item>
+        <item quantity="other">%1$d tygodnia temu</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Poprzedni tydzień</string>
+    <string name="stats_next_week">Następny tydzień</string>
+    <string name="stats_week_change_up">o %1$s więcej niż tydzień wcześniej</string>
+    <string name="stats_week_change_down">o %1$s mniej niż tydzień wcześniej</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">zapisane znaczenie</item>
+        <item quantity="few">zapisane znaczenia</item>
+        <item quantity="many">zapisanych znaczeń</item>
+        <item quantity="other">zapisanych znaczeń</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">kartę powtórzono</item>
+        <item quantity="few">karty powtórzono</item>
+        <item quantity="many">kart powtórzono</item>
+        <item quantity="other">karty powtórzono</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">znaczenie powtórzono</item>
+        <item quantity="few">znaczenia powtórzono</item>
+        <item quantity="many">znaczeń powtórzono</item>
+        <item quantity="other">znaczenia powtórzono</item>
+    </plurals>
+    <string name="stats_time_studied">nauki</string>
+    <string name="stats_streak_section">Seria</string>
     <string name="duration_unit_minutes">min</string>
     <string name="duration_unit_hours">godz.</string>
-    <string name="stats_today_label">dziś</string>
-    <string name="stats_this_week_label">w tym tygodniu</string>
     <string name="stats_library_section">Moje słownictwo</string>
     <string name="list_detail_load_error">Nie udało się wczytać listy. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="list_detail_empty">Słowa z tej listy nie są dostępne w pobranym słowniku.</string>
