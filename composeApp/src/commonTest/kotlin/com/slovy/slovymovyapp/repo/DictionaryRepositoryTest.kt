@@ -1881,4 +1881,44 @@ class DictionaryRepositoryTest : BaseTest() {
             if (platform.fileExists(localTransPath)) platform.deleteFile(localTransPath)
         }
     }
+
+    @Test
+    fun senseLevelCounts_count_known_senses_and_leave_out_unknown_ones() {
+        val mgr = testDataDbManager()
+        val localMgr = testLocalDbManager()
+
+        runBlocking { mgr.deleteDictionary(Language.ENGLISH) }
+        runBlocking { mgr.ensureDictionary(Language.ENGLISH) }
+        try {
+            // Two real senses of one lemma, as My words would hold them.
+            val senses = runBlocking {
+                mgr.withDictionaryReadOnly(Language.ENGLISH) { roDb ->
+                    val lemmaRow = roDb.dictionaryQueries.selectLemmasByWord("en", "simultaneously")
+                        .executeAsList().firstOrNull()
+                    assertNotNull(lemmaRow, "Should find 'simultaneously' in RO dictionary")
+                    val lemmaPosIds = roDb.dictionaryQueries.selectLemmaPosIdByLemmaId(lemmaRow.id).executeAsList()
+                    lemmaPosIds.flatMap { roDb.dictionaryQueries.selectSensesByLemmaPosId(it).executeAsList() }
+                }
+            }
+            assertTrue(senses.isNotEmpty(), "Should have senses")
+            val expected = senses
+                .groupingBy { com.slovy.slovymovyapp.data.remote.LearnerLevel.valueOf(it.learner_level.name) }
+                .eachCount()
+
+            val repo = DictionaryRepository(mgr, localMgr, favoritesRepository(), settingsRepository())
+            val unknownSenseId = "00000000-0000-0000-0000-000000000000"
+            val counts = runBlocking {
+                repo.getSenseLevelCounts(
+                    language = Language.ENGLISH,
+                    senseIds = senses.map { it.sense_id.toString() } + unknownSenseId + "not-a-uuid",
+                )
+            }
+            assertEquals(expected, counts, "Each known sense counts under its own level; unknown ids are left out")
+        } finally {
+            runBlocking {
+                mgr.deleteDictionary(Language.ENGLISH)
+                localMgr.closeAll()
+            }
+        }
+    }
 }

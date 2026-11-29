@@ -9,6 +9,7 @@ import androidx.compose.ui.text.intl.Locale
 import com.slovy.slovymovyapp.data.Language
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStage
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStageId
+import com.slovy.slovymovyapp.data.learning.stats.StatsWeekActivity
 import com.slovy.slovymovyapp.data.learning.stats.StatsYearMonth
 import com.slovy.slovymovyapp.i18n.NumberFormatter
 import kotlinx.coroutines.flow.first
@@ -100,6 +101,11 @@ internal fun initialStatsState(
         minutesWeek = 0,
         wordsTotal = 0,
         pipeline = StatsPipelineStageId.entries.map { StatsPipelineStage(it, 0) },
+        levelCounts = null,
+        weeksAgo = 0,
+        weekActivity = StatsWeekActivity(meaningsSaved = 0, reviews = 0, meaningsReviewed = 0, minutes = 0),
+        previousWeekActivity = StatsWeekActivity(meaningsSaved = 0, reviews = 0, meaningsReviewed = 0, minutes = 0),
+        firstActivityDate = null,
     )
 }
 

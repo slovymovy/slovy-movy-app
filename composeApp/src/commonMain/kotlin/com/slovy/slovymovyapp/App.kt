@@ -739,7 +739,13 @@ fun App(
                     val viewModel = viewModel(
                         viewModelStoreOwner = backStackEntry
                     ) {
-                        StatsViewModel(learningLanguagesForStats, container.statsService, settingsRepository, Clock.System)
+                        StatsViewModel(
+                            initialLearningLanguages = learningLanguagesForStats,
+                            statsService = container.statsService,
+                            dictionaryRepository = container.dictionaryRepository,
+                            settingsRepository = settingsRepository,
+                            clock = Clock.System,
+                        )
                     }
 
                     StatsScreen(

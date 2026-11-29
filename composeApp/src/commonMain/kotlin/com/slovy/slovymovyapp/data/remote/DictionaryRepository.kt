@@ -1224,6 +1224,32 @@ class DictionaryRepository(
         }
 
     /**
+     * Counts [senseIds] per learner level. A sense in both dictionaries takes its level from the
+     * local one, whose processed copy is what the word screen shows. A sense found in neither is
+     * left out, so the counts can add up to less than [senseIds].size while missing lemmas are
+     * still being recovered. Null when [language] has no dictionary on the device at all, where
+     * the levels are unknown rather than zero.
+     */
+    suspend fun getSenseLevelCounts(language: Language, senseIds: List<String>): Map<LearnerLevel, Int>? =
+        withContext(Dispatchers.IO) {
+            val uuids = senseIds.mapNotNull { runCatching { Uuid.parse(it) }.getOrNull() }
+            withDictionaryDatabases(language) { databases ->
+                if (databases.isEmpty()) return@withDictionaryDatabases null
+                val levels = mutableMapOf<Uuid, LearnerLevel>()
+                // Downloaded first in the list, so reversed puts the local database first.
+                databases.asReversed().forEach { db ->
+                    val missing = uuids.filterNot { it in levels }
+                    queryInChunks(missing) { chunk ->
+                        db.dictionaryQueries.selectSenseLevelsBySenseIds(chunk).executeAsList()
+                    }.forEach { row ->
+                        levels[row.sense_id] = LearnerLevel.valueOf(row.learner_level.name)
+                    }
+                }
+                levels.values.groupingBy { it }.eachCount()
+            }
+        }
+
+    /**
      * Gets recent favorite lemmas for the given language, most recent first.
      * Accepts pre-fetched [favorites] to avoid redundant DB reads when the caller
      * already has the list (e.g. [getSearchEmptyStateData]).

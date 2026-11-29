@@ -47,17 +47,44 @@
     <string name="stats_legend_practiced">çalışıldı</string>
     <string name="stats_legend_missed">kaçırıldı</string>
     <string name="stats_active_days_all_time">toplam aktif gün</string>
-    <string name="stats_effort_section">Bu haftanın etkinliği</string>
-    <plurals name="stats_cards_unit">
-        <item quantity="one">kart</item>
-        <item quantity="few">kart</item>
-        <item quantity="many">kart</item>
-        <item quantity="other">kart</item>
+    <string name="stats_activity_section">Etkinlik</string>
+    <string name="stats_week_this">Bu hafta</string>
+    <string name="stats_week_last">Geçen hafta</string>
+    <plurals name="stats_weeks_ago">
+        <item quantity="one">%1$d hafta önce</item>
+        <item quantity="few">%1$d hafta önce</item>
+        <item quantity="many">%1$d hafta önce</item>
+        <item quantity="other">%1$d hafta önce</item>
     </plurals>
+    <string name="stats_week_range">%1$s – %2$s</string>
+    <string name="stats_previous_week">Önceki hafta</string>
+    <string name="stats_next_week">Sonraki hafta</string>
+    <string name="stats_week_change_up">önceki haftadan %1$s fazla</string>
+    <string name="stats_week_change_down">önceki haftadan %1$s az</string>
+    <string name="stats_week_change_up_short">↑ %1$s</string>
+    <string name="stats_week_change_down_short">↓ %1$s</string>
+    <plurals name="stats_meanings_saved">
+        <item quantity="one">anlam kaydedildi</item>
+        <item quantity="few">anlam kaydedildi</item>
+        <item quantity="many">anlam kaydedildi</item>
+        <item quantity="other">anlam kaydedildi</item>
+    </plurals>
+    <plurals name="stats_cards_reviewed">
+        <item quantity="one">kart tekrar edildi</item>
+        <item quantity="few">kart tekrar edildi</item>
+        <item quantity="many">kart tekrar edildi</item>
+        <item quantity="other">kart tekrar edildi</item>
+    </plurals>
+    <plurals name="stats_meanings_reviewed">
+        <item quantity="one">anlam tekrar edildi</item>
+        <item quantity="few">anlam tekrar edildi</item>
+        <item quantity="many">anlam tekrar edildi</item>
+        <item quantity="other">anlam tekrar edildi</item>
+    </plurals>
+    <string name="stats_time_studied">çalışma</string>
+    <string name="stats_streak_section">Seri</string>
     <string name="duration_unit_minutes">dk</string>
     <string name="duration_unit_hours">sa</string>
-    <string name="stats_today_label">bugün</string>
-    <string name="stats_this_week_label">bu hafta</string>
     <string name="stats_library_section">Kelime dağarcığım</string>
     <string name="list_detail_load_error">Bu liste yüklenemedi. Bağlantını kontrol edip tekrar dene.</string>
     <string name="list_detail_empty">İndirilen sözlükte bu listeden kelime bulunmuyor.</string>

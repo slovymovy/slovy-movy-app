@@ -6,9 +6,6 @@ import com.slovy.slovymovyapp.ui.stats.initialStatsState
 import com.slovy.slovymovyapp.ui.stats.daysInMonth
 import com.slovy.slovymovyapp.ui.stats.rememberPipelineLabelLayout
 import com.slovy.slovymovyapp.ui.stats.PipelineStageLabel
-import com.slovy.slovymovyapp.ui.stats.EffortRowData
-import com.slovy.slovymovyapp.ui.stats.EffortRows
-import com.slovy.slovymovyapp.ui.stats.rememberEffortRowLayout
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -25,10 +22,14 @@ import com.slovy.slovymovyapp.data.Language
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStage
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStageId
 import com.slovy.slovymovyapp.data.learning.stats.StatsPracticeDay
+import com.slovy.slovymovyapp.data.learning.stats.StatsWeekActivity
+import com.slovy.slovymovyapp.data.remote.LearnerLevel
 import com.slovy.slovymovyapp.data.learning.stats.StatsYearMonth
 import com.slovy.slovymovyapp.ui.theme.AppSpacing
 import kotlinx.coroutines.flow.first
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 import slovymovyapp.composeapp.generated.resources.*
 import kotlin.time.Clock
 import com.slovy.slovymovyapp.ui.ThemePreviewProvider
@@ -54,8 +55,34 @@ private fun previewStatsState(languages: List<Language>, today: LocalDate): Stat
         minutesWeek = 45 + variant * 37,
         wordsTotal = 3_008 + variant * 19,
         pipeline = previewPipeline(variant),
+        levelCounts = mapOf(
+            LearnerLevel.A1 to 412,
+            LearnerLevel.A2 to 896,
+            LearnerLevel.B1 to 1_310,
+            LearnerLevel.B2 to 1_024,
+            LearnerLevel.C1 to 486,
+            LearnerLevel.C2 to 167,
+        ),
+        weeksAgo = 0,
+        weekActivity = StatsWeekActivity(meaningsSaved = 31, reviews = 184 + variant * 11, meaningsReviewed = 96, minutes = 70),
+        previousWeekActivity = StatsWeekActivity(meaningsSaved = 7, reviews = 200, meaningsReviewed = 104, minutes = 58),
+        firstActivityDate = today.minus(300, DateTimeUnit.DAY),
     )
 }
+
+/** A language with nothing saved and nothing reviewed. */
+private fun previewEmptyStatsState(today: LocalDate): StatsUiState =
+    previewStatsState(languages = listOf(Language.DUTCH), today = today).copy(
+        streakDays = 0,
+        activeDaysTotal = 0,
+        practiceLog = emptySet(),
+        wordsTotal = 0,
+        pipeline = StatsPipelineStageId.entries.map { StatsPipelineStage(it, 0) },
+        levelCounts = null,
+        weekActivity = StatsWeekActivity(meaningsSaved = 0, reviews = 0, meaningsReviewed = 0, minutes = 0),
+        previousWeekActivity = StatsWeekActivity(meaningsSaved = 0, reviews = 0, meaningsReviewed = 0, minutes = 0),
+        firstActivityDate = null,
+    )
 
 private fun previewPipeline(variant: Int): List<StatsPipelineStage> = listOf(
     StatsPipelineStage(StatsPipelineStageId.QUEUE, 3_485 + variant),
@@ -172,52 +199,46 @@ private fun PipelineStageLabelAutoSizePreview(
     }
 }
 
+/** Three weeks back, with a quiet week: no study time, fewer cards, and the › chevron active. */
 @Preview
 @Composable
-private fun EffortRowsLabelFitPreview(
+private fun StatsScreenPastWeekPreview(
     @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
 ) {
-    val labelPairs = listOf(
-        "today" to "this week",
-        "сегодня" to "за неделю",
-        "oggi" to "questa settimana",
-        "dziś" to "w tym tygodniu",
-        "aujourd'hui" to "cette semaine",
-    )
-    val rowWidths = listOf(300.dp, 250.dp, 220.dp)
+    val today = LocalDate(2026, 5, 8)
     ThemedPreview(darkTheme = isDark) {
-        Surface {
-            val rowLayout = rememberEffortRowLayout(
-                cardsCounts = listOf("184", "1 000"),
-                cardsUnits = listOf("cards"),
-                durations = listOf("5 h 53 min"),
-            )
-            Column(
-                modifier = Modifier.padding(AppSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(AppSpacing.md),
-            ) {
-                rowWidths.forEach { rowWidth ->
-                    labelPairs.forEach { (today, thisWeek) ->
-                        EffortRows(
-                            rows = listOf(
-                                EffortRowData(label = today, cards = 28, cardsUnit = "cards", minutes = 12),
-                                EffortRowData(
-                                    label = thisWeek,
-                                    cards = 184,
-                                    cardsUnit = "cards",
-                                    minutes = 5 * 60 + 53,
-                                ),
-                            ),
-                            isLoading = false,
-                            layout = rowLayout,
-                            modifier = Modifier
-                                .width(rowWidth)
-                                .background(MaterialTheme.colorScheme.surfaceContainer)
-                                .padding(AppSpacing.sm),
-                        )
-                    }
-                }
-            }
-        }
+        StatsScreenContent(
+            state = previewStatsState(languages = listOf(Language.DUTCH), today = today).copy(
+                weeksAgo = 3,
+                weekActivity = StatsWeekActivity(meaningsSaved = 1_240, reviews = 12, meaningsReviewed = 9, minutes = 0),
+                previousWeekActivity = StatsWeekActivity(meaningsSaved = 1_240, reviews = 96, meaningsReviewed = 51, minutes = 65),
+            ),
+        )
+    }
+}
+
+/** The streak calendar paged back a month. */
+@Preview
+@Composable
+private fun StatsScreenPastMonthPreview(
+    @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
+) {
+    ThemedPreview(darkTheme = isDark) {
+        StatsScreenContent(
+            state = previewStatsState(
+                languages = listOf(Language.DUTCH),
+                today = LocalDate(2026, 5, 8),
+            ).copy(viewMonth = StatsYearMonth(2026, 3)),
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun StatsScreenEmptyLanguagePreview(
+    @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
+) {
+    ThemedPreview(darkTheme = isDark) {
+        StatsScreenContent(state = previewEmptyStatsState(today = LocalDate(2026, 5, 8)))
     }
 }

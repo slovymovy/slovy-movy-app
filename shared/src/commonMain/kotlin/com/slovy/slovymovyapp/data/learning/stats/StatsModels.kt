@@ -1,5 +1,7 @@
 package com.slovy.slovymovyapp.data.learning.stats
 
+import kotlinx.datetime.LocalDate
+
 data class GlobalStats(
     val totalCards: Int,
     val dueToday: Int,
@@ -47,6 +49,15 @@ data class StatsPracticeDay(
     val day: Int,
 )
 
+/** What happened in one Monday-to-Sunday week, for one learning language. */
+data class StatsWeekActivity(
+    val meaningsSaved: Int,
+    val reviews: Int,
+    /** Distinct meanings among [reviews]; a meaning reviewed on several days counts once. */
+    val meaningsReviewed: Int,
+    val minutes: Int,
+)
+
 data class StatsScreenData(
     val streakDays: Int,
     val activeDaysTotal: Int,
@@ -59,4 +70,6 @@ data class StatsScreenData(
     val pipeline: List<StatsPipelineStage>,
     val delayedDueLemmaCount: Int,
     val delayedDueCardCount: Int,
+    /** Day of the first review or the first saved meaning, whichever is earlier; null when there is neither. */
+    val firstActivityDate: LocalDate?,
 )
