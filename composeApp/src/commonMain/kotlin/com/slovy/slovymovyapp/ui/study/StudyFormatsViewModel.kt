@@ -27,8 +27,7 @@ class StudyFormatsViewModel(
         private set
     var closed by mutableStateOf(false)
         private set
-    var scrollState = ScrollState(0)
-        private set
+    val scrollState = ScrollState(0)
 
     init {
         viewModelScope.launch {
@@ -60,9 +59,5 @@ class StudyFormatsViewModel(
                 mapOf("lang" to language.code, "format" to "source_only", "enabled" to enabled, "source" to source),
             )
         }
-    }
-
-    fun resetScroll() {
-        scrollState = ScrollState(0)
     }
 }

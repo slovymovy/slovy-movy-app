@@ -89,9 +89,6 @@ class StudySessionViewModel(
     var exitRequested by mutableStateOf(false)
         private set
 
-    var studyFormatsPageLanguage by mutableStateOf<Language?>(null)
-        private set
-
     /** How the session ended, recorded at the point of truth rather than derived later. */
     private var completionArm: String? = null
     private var sessionEndLogged: Boolean = false
@@ -302,15 +299,11 @@ class StudySessionViewModel(
     }
 
     /** Opens "How studying works" from the actions menu. */
-    fun openStudyFormats() {
+    fun openStudyFormats(navigate: () -> Unit) {
         val active = state as? StudySessionUiState.Active ?: return
         if (active.isSubmittingReview || !active.canOpenStudyFormats) return
         val card = currentCard ?: return
-        val language = language ?: return
         state = active.copy(isOverflowMenuOpen = false)
-        // The page covers every speaker control, so nothing may keep sounding, or start
-        // sounding once a pending play request resolves, behind it.
-        stopAudio()
         Analytics.logEvent(
             AnalyticsEvent.STUDY_FORMATS_OPEN,
             mapOf(
@@ -319,11 +312,7 @@ class StudySessionViewModel(
                 "variant" to card.variant.kind.name.lowercase(),
             ),
         )
-        studyFormatsPageLanguage = language
-    }
-
-    fun dismissStudyFormats() {
-        studyFormatsPageLanguage = null
+        navigate()
     }
 
     /**

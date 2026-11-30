@@ -106,6 +106,9 @@ fun App(
     )
 
     val navController = rememberNavController()
+    fun openedFromStudySession() =
+        navController.previousBackStackEntry?.destination?.hasRoute<AppDestination.StudySession>() == true
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     var startDestination by remember { mutableStateOf<AppDestination?>(null) }
     val wordDetailViewModels = remember { linkedMapOf<AppDestination.WordDetail, WordDetailViewModel>() }
@@ -311,6 +314,8 @@ fun App(
             // and navigating away from it, or a screen opened meanwhile would be torn down.
             val storedLastPickedLanguage = settingsRepository.getLastPickedLanguage()
             val currentDestination = navController.currentBackStackEntryFlow.first().destination
+            // A share from a page opened by the study session would pop the session underneath it.
+            if (openedFromStudySession()) return@collect
             val route = sharedTextReceiver.routeFor(
                 request = request,
                 destination = currentDestination,
@@ -801,14 +806,8 @@ fun App(
                     }
                     StudySessionScreen(
                         viewModel = viewModel,
-                        formatsPage = { language, onDismiss ->
-                            val formats = viewModel(viewModelStoreOwner = backStackEntry) {
-                                StudyFormatsViewModel(
-                                    language, settingsRepository, container.dictionaryRepository::defaultTranslationTargets,
-                                    appCoroutineScope, "study",
-                                )
-                            }
-                            StudyFormatsScreen(viewModel = formats, onBack = onDismiss)
+                        onOpenStudyFormats = {
+                            navController.navigate(AppDestination.StudyFormats(langCode = args.langCode))
                         },
                         // The session reports its own end, so that a session closed with the
                         // system back button is still counted; these only navigate.
@@ -863,7 +862,8 @@ fun App(
                     val viewModel = viewModel(viewModelStoreOwner = backStackEntry) {
                         StudyFormatsViewModel(
                             language, settingsRepository, container.dictionaryRepository::defaultTranslationTargets,
-                            appCoroutineScope, "settings",
+                            appCoroutineScope,
+                            source = if (openedFromStudySession()) "study" else "settings",
                         )
                     }
                     StudyFormatsScreen(

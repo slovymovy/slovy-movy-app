@@ -39,9 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -85,7 +83,6 @@ import slovymovyapp.composeapp.generated.resources.study_explainer_done
 import slovymovyapp.composeapp.generated.resources.study_explainer_title
 
 /** The formats page for one learning language in Settings or a study session. */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun StudyFormatsScreen(
     viewModel: StudyFormatsViewModel,
@@ -94,11 +91,6 @@ fun StudyFormatsScreen(
     LaunchedEffect(viewModel.closed) {
         if (viewModel.closed) onBack()
     }
-    val dismiss = {
-        viewModel.resetScroll()
-        onBack()
-    }
-    BackHandler(onBack = dismiss)
     val state = viewModel.state
     if (state == null) {
         Surface(modifier = Modifier.fillMaxSize()) {}
@@ -108,7 +100,7 @@ fun StudyFormatsScreen(
         state = state,
         scrollState = viewModel.scrollState,
         onToggle = viewModel::toggleSourceOnly,
-        onDismiss = dismiss,
+        onDismiss = onBack,
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -132,9 +124,6 @@ private val CardOverhang = CardBorderWidth + CardStartPadding + CardNodeSize / 2
 private const val FADE_MILLIS = 150
 
 /**
- * The "How you'll practice" page. In a session it covers the whole screen and leaves through its
- * one button, so the card underneath stays exactly as the learner left it.
- *
  * The formats are one ordered path: a node per step joined by a rail. The first five steps only
  * explain and never change. The last one, the source-only format, is the page's single setting
  * and is drawn as a card that is itself the switch: tinted and lifted when on, a plain outline

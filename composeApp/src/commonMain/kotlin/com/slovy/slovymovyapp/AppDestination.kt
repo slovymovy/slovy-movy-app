@@ -59,7 +59,7 @@ internal sealed interface AppDestination {
     @Serializable
     data object Settings : AppDestination
 
-    /** The study formats of one learning language, opened from Settings. */
+    /** The study formats of one learning language, opened from Settings or a study session. */
     @Serializable
     data class StudyFormats(val langCode: String) : AppDestination
 
