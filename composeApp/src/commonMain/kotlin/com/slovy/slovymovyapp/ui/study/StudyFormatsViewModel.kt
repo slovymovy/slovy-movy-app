@@ -29,9 +29,6 @@ class StudyFormatsViewModel(
     init {
         viewModelScope.launch {
             state = studyFormatsUiState(language, settings.isSourceOnlyEnabled(language))
-            if (source == "settings") {
-                Analytics.logEvent(AnalyticsEvent.STUDY_FORMATS_OPEN, mapOf("lang" to language.code, "source" to source))
-            }
         }
     }
 

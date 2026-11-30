@@ -847,6 +847,7 @@ fun App(
                             navController.navigate(AppDestination.Developer)
                         },
                         onOpenStudyFormats = { language ->
+                            logEvent(AnalyticsEvent.STUDY_FORMATS_OPEN, mapOf("lang" to language.code, "source" to "settings"))
                             navController.navigate(AppDestination.StudyFormats(langCode = language.code))
                         },
                         hasFavoritesToReview = hasFavoritesToReview,
