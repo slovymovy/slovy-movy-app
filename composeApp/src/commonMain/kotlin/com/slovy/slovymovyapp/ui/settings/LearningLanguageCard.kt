@@ -36,7 +36,26 @@ data class LearningLanguageUiState(
     val isExpanded: Boolean = false,
     val dictionarySizeBytes: Long,
     val translations: List<TranslationUiState> = emptyList()
-)
+) {
+    companion object {
+        /**
+         * Targets that get a translation row on [language]'s card, each exactly once: the configured
+         * targets [language] is translated into, plus any target already [downloaded] or [downloading]
+         * so its row stays visible (to be deleted, or to show progress). A configured target this
+         * language is not translated into gets no row, not even an "online only" one.
+         */
+        fun translationRowTargets(
+            language: Language,
+            configured: Set<Language>,
+            downloaded: Set<Language>,
+            downloading: Set<Language>,
+        ): List<Language> =
+            (language.translationTargetsAmong(configured) + downloaded + downloading)
+                .distinct()
+                .filter { it != language }
+                .sortedBy { it.ordinal }
+    }
+}
 
 data class TranslationUiState(
     val targetLanguage: Language,
