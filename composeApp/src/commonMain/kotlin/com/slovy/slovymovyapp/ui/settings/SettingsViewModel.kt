@@ -279,13 +279,12 @@ class SettingsViewModel(
                         }
                         .toSet()
 
-                    // A configured target this language is not translated into has no row here, not
-                    // even an "online only" one; a DB that is already on the device keeps its row so
-                    // it can still be deleted.
-                    val allTargets = (language.translationTargetsAmong(translationPrefs) +
-                        downloadedTargetsForLang + activeDownloadTargets)
-                        .filter { it != language }
-                        .sortedBy { it.ordinal }
+                    val allTargets = LearningLanguageUiState.translationRowTargets(
+                        language = language,
+                        configured = translationPrefs,
+                        downloaded = downloadedTargetsForLang,
+                        downloading = activeDownloadTargets,
+                    )
 
                     val translations = allTargets.map { targetLang ->
                         val transKey = "${language.code}_${targetLang.code}"

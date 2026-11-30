@@ -633,12 +633,12 @@ private data class AiAttempt(
 )
 
 /**
- * The provider order every enhancement follows, cheapest and fastest first. Both base and
+ * The provider order every enhancement follows, primary first. Both base and
  * translation enhancement use the same chain, so a model change lands in one place.
  */
 private fun aiFallbackChain(): List<AiAttempt> = listOf(
-    AiAttempt("Gemini", GeminiProvider(), GEMINI_3_8_FLASH, reasoningBudget = 1),
     AiAttempt("OpenAI", OpenAIProvider(), ChatModel.GPT_5_4.asString(), reasoningBudget = 900),
+    AiAttempt("Gemini", GeminiProvider(), GEMINI_3_8_FLASH, reasoningBudget = 1),
     AiAttempt("Anthropic", AnthropicProvider(), CLAUDE_OPUS_5_5, reasoningBudget = 900)
 )
 
