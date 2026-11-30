@@ -447,7 +447,7 @@ with `server/` as its working directory, so the key files a server test falls ba
 rather than failing them.
 
 AI providers implement the common `AIProvider` contract with caching/retry support. `aiFallbackChain()` in
-`Application.kt` is the single list of attempts both base and translation enhancement follow - Gemini, then OpenAI,
+`Application.kt` is the single list of attempts both base and translation enhancement follow - OpenAI, then Gemini,
 then Anthropic, each with its own model and reasoning budget. `raceAttempts` drops the providers with no credentials,
 then nests `raceWithFallback` over what is left: the first attempt starts immediately, each later one joins after
 `AI_FALLBACK_TIMEOUT_MS` or the failure of the attempts before it, the first success wins, and the losers are
