@@ -32,7 +32,6 @@ import com.slovy.slovymovyapp.translation.TranslationDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.math.abs
 import kotlin.test.*
@@ -1719,26 +1718,6 @@ class LearningE2ETest : BaseTest() {
             assertEquals(CardKind.WORD_TO_SOURCE_DEFINITION, fallback.variant.kind)
             assertEquals(original.id, fallback.card.id)
             assertEquals(listOf(original), env.app.favoritesQueries.selectCardsByFavorite(fixture.senseId, "en").executeAsList())
-        }
-    }
-
-    @Test
-    fun source_only_preference_reads_legacy_choices_and_updates_one_language() = runBlocking {
-        withEnv(includeTranslation = false) { env ->
-            val settings = SettingsRepository(env.app)
-            assertTrue(settings.isSourceOnlyEnabled(Language.ENGLISH), "Source-only is on by default")
-            val oldChoices = JsonObject(mapOf(
-                "en" to JsonArray(listOf(JsonPrimitive("SOURCE_ONLY"))),
-                "nl" to JsonArray(listOf(JsonPrimitive("WORD_TO_TRANSLATION"))),
-            ))
-            settings.insert(Setting(Setting.Name.STUDY_FORMATS, oldChoices))
-            assertTrue(settings.isSourceOnlyEnabled(Language.ENGLISH))
-            assertFalse(settings.isSourceOnlyEnabled(Language.DUTCH))
-            assertFalse(settings.toggleSourceOnly(Language.ENGLISH))
-            assertTrue(settings.toggleSourceOnly(Language.DUTCH))
-            val reopened = SettingsRepository(env.app)
-            assertFalse(reopened.isSourceOnlyEnabled(Language.ENGLISH))
-            assertTrue(reopened.isSourceOnlyEnabled(Language.DUTCH))
         }
     }
 

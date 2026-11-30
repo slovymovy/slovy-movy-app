@@ -87,6 +87,22 @@ open class SettingsRepositoryTest : BaseTest() {
     }
 
     @Test
+    fun source_only_defaults_to_on_and_is_saved_per_language() = runBlocking {
+        val database = testAppDatabaseHolder().database
+        val repo = SettingsRepository(database)
+        assertTrue(repo.isSourceOnlyEnabled(Language.ENGLISH))
+
+        assertFalse(repo.toggleSourceOnly(Language.ENGLISH))
+        assertTrue(repo.isSourceOnlyEnabled(Language.DUTCH))
+        assertFalse(repo.toggleSourceOnly(Language.DUTCH))
+        assertTrue(repo.toggleSourceOnly(Language.ENGLISH))
+
+        val reopened = SettingsRepository(database)
+        assertTrue(reopened.isSourceOnlyEnabled(Language.ENGLISH))
+        assertFalse(reopened.isSourceOnlyEnabled(Language.DUTCH))
+    }
+
+    @Test
     fun study_autoplay_is_off_until_saved_and_survives_a_new_repository() = runBlocking {
         val database = testAppDatabaseHolder().database
         val repo = SettingsRepository(database)

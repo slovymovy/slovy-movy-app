@@ -10,7 +10,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -122,12 +121,7 @@ class SettingsRepository(private val db: AppDatabase) {
     }
 
     private fun sourceOnlyEnabled(formats: JsonObject?, language: Language): Boolean =
-        when (val choice = formats?.get(language.code)) {
-            is JsonPrimitive -> choice.booleanOrNull ?: true
-            // Earlier builds stored a list of enabled formats per language.
-            is JsonArray -> choice.any { (it as? JsonPrimitive)?.contentOrNull == "SOURCE_ONLY" }
-            else -> true
-        }
+        (formats?.get(language.code) as? JsonPrimitive)?.booleanOrNull ?: true
 
     suspend fun toggleSourceOnly(language: Language): Boolean = studyFormatsMutex.withLock {
         withContext(Dispatchers.IO) {
