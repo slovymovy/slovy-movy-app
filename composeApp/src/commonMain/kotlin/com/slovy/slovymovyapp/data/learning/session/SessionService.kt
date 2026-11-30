@@ -14,7 +14,6 @@ import com.slovy.slovymovyapp.data.learning.fsrs.FsrsDefaults
 import com.slovy.slovymovyapp.data.learning.fsrs.FsrsScheduler
 import com.slovy.slovymovyapp.data.learning.fsrs.UnlockRule
 import com.slovy.slovymovyapp.data.learning.stats.retrievability
-import com.slovy.slovymovyapp.data.remote.DictionaryClientException
 import com.slovy.slovymovyapp.data.remote.LanguageCard
 import com.slovy.slovymovyapp.data.remote.LanguageCardResponseSense
 import com.slovy.slovymovyapp.data.remote.WordFetchManager
@@ -272,12 +271,7 @@ class SessionService(
             lemma = favorite.lemma,
             translationTargets = targets,
         ).map { result ->
-            // With a complete local word the only remote work was filling in missing translations.
-            // Its cached variants can still be played if that request failed.
-            val playableResult = if (!sourceOnlyEnabled && result.card?.online == false &&
-                (result.error is DictionaryClientException.NetworkException || result.error is DictionaryClientException.ServerException)
-            ) result.copy(error = null) else result
-            result to playableResult.toSessionCard(card, targets, sourceOnlyEnabled)
+            result to result.toSessionCard(card, targets, sourceOnlyEnabled)
         }
     }
 

@@ -30,7 +30,6 @@ import com.slovy.slovymovyapp.test.testPlatformDbSupport
 import com.slovy.slovymovyapp.test.testRemoteDataProvider
 import com.slovy.slovymovyapp.translation.TranslationDatabase
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -1724,21 +1723,6 @@ class LearningE2ETest : BaseTest() {
     }
 
     @Test
-    fun source_only_fallback_uses_local_production_when_the_translation_fetch_fails() = runBlocking {
-        withEnv(includeTranslation = true, wordApiPath = "/test/nonexistent") { env ->
-            val fixture = env.seedSense("untranslatedlocal")
-            env.addFavorite(fixture)
-            val original = env.insertTask(fixture, CardFamily.PRODUCE_WORD, stability = 20.0)
-
-            val results = env.session.nextCard("en", start, emptySet(), sourceOnlyEnabled = false).toList()
-            val ready = results.filterNotNull().single { it.isReady() }
-            assertFalse(ready.wordResult.isTranslationLoading, "Wait until the translation fetch finishes")
-            assertEquals(CardKind.SOURCE_DEFINITION_TO_WORD, ready.variant.kind)
-            assertEquals(original.id, ready.card.id)
-        }
-    }
-
-    @Test
     fun source_only_preference_reads_legacy_choices_and_updates_one_language() = runBlocking {
         withEnv(includeTranslation = false) { env ->
             val settings = SettingsRepository(env.app)
@@ -1761,7 +1745,6 @@ class LearningE2ETest : BaseTest() {
     private suspend fun withEnv(
         includeTranslation: Boolean,
         config: FsrsConfig = FsrsDefaults.config(),
-        wordApiPath: String = "",
         block: suspend (Env) -> Unit,
     ) {
         val platform = testPlatformDbSupport()
@@ -1792,7 +1775,7 @@ class LearningE2ETest : BaseTest() {
             dictionaryRepository = dictionaryRepository,
             localDbManager = localDbManager,
             dataDbManager = dataDbManager,
-            baseUrl = "http://$host:$port$wordApiPath",
+            baseUrl = "http://$host:$port",
         )
         val wordFetchManager = WordFetchManager(dictionaryClient)
         val clock = MutableClock(start)
