@@ -668,7 +668,7 @@
     <string name="study_explainer_listen_title">Luister</string>
     <string name="study_explainer_listen">Alleen horen, geen tekst.</string>
     <string name="study_explainer_source_only_title">Alleen %1$s</string>
-    <string name="study_explainer_source_only">Uitgelegd zonder vertaling.</string>
+    <string name="study_explainer_source_only">Een uitleg in de taal die je leert. Zet dit uit om waar mogelijk opdrachten met vertaling te krijgen.</string>
     <string name="study_explainer_label_hardest">Moeilijkst</string>
     <string name="study_explainer_done">Klaar</string>
     <string name="study_remove_title">"%1$s" verwijderen uit Mijn woorden?</string>

@@ -668,7 +668,7 @@
     <string name="study_explainer_listen_title">На слух</string>
     <string name="study_explainer_listen">Только на слух, без текста.</string>
     <string name="study_explainer_source_only_title">Только %1$s</string>
-    <string name="study_explainer_source_only">Объяснение без перевода.</string>
+    <string name="study_explainer_source_only">Определение на изучаемом языке. Выключите, чтобы по возможности получать задания с переводом.</string>
     <string name="study_explainer_label_hardest">Самый сложный</string>
     <string name="study_explainer_done">Готово</string>
     <string name="study_remove_title">Удалить «%1$s» из «Моих слов»?</string>

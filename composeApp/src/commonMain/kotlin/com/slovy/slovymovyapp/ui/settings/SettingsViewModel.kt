@@ -14,7 +14,6 @@ import com.slovy.slovymovyapp.data.Language
 import com.slovy.slovymovyapp.data.export.AppDataExporter
 import com.slovy.slovymovyapp.data.remote.*
 import com.slovy.slovymovyapp.data.settings.Setting
-import com.slovy.slovymovyapp.data.learning.StudyFormatsRepository
 import com.slovy.slovymovyapp.data.settings.SettingsRepository
 import com.slovy.slovymovyapp.i18n.UiText
 import com.slovy.slovymovyapp.i18n.networkErrorUiText
@@ -136,7 +135,6 @@ class SettingsViewModel(
     private val dictionaryClient: DictionaryClient,
     private val appDataExporter: AppDataExporter,
     private val settingsRepository: SettingsRepository,
-    private val studyFormatsRepository: StudyFormatsRepository,
     private val platform: PlatformDbSupport,
     buildConfig: AppBuildConfig,
     private val onDictionaryDataChanged: suspend (recoverFavorites: Boolean) -> Unit = { _ -> },
@@ -238,7 +236,8 @@ class SettingsViewModel(
             state = state.copy(isLoadingAvailable = state.learningLanguages.isEmpty())
             try {
                 val downloadedFiles = dataDbManager.listDownloadedDatabases()
-                val translationPrefs = loadTranslationLanguages()
+                val configuredTargets = settingsRepository.getTranslationLanguagesOrNull()
+                val translationPrefs = configuredTargets.orEmpty()
 
                 val installedDicts = downloadedFiles
                     .filterIsInstance<DatabaseFileInfo.Dictionary>()
@@ -306,7 +305,7 @@ class SettingsViewModel(
                         isExpanded = false, // placeholder, merged below
                         dictionarySizeBytes = dictSize,
                         translations = translations,
-                        hasStudyFormats = studyFormatsRepository.hasChoice(language),
+                        hasStudyFormats = language.translationTargetsAmong(configuredTargets ?: downloadedTargetsForLang).isNotEmpty(),
                     )
                 }
 

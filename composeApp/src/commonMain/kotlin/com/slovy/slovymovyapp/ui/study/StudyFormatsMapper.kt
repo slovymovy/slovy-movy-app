@@ -1,18 +1,11 @@
 package com.slovy.slovymovyapp.ui.study
 
 import com.slovy.slovymovyapp.data.Language
-import com.slovy.slovymovyapp.data.learning.StudyFormat
-import com.slovy.slovymovyapp.data.learning.StudyFormatSelection
 import com.slovy.slovymovyapp.data.learning.session.SessionCard
 import com.slovy.slovymovyapp.i18n.UiText
 import slovymovyapp.composeapp.generated.resources.*
 
-/**
- * Builds the formats page for [language] from the learner's current [selection]. Only the
- * source-only format is offered as a switch; the steps before it are always shown as part of
- * the path.
- */
-fun studyFormatsUiState(language: Language, selection: StudyFormatSelection): StudyFormatsUiState =
+fun studyFormatsUiState(language: Language, sourceOnlyEnabled: Boolean): StudyFormatsUiState =
     StudyFormatsUiState(
         intro = UiText.Resource(Res.string.study_explainer_intro),
         languageCode = language.code,
@@ -44,11 +37,10 @@ fun studyFormatsUiState(language: Language, selection: StudyFormatSelection): St
             ),
         ),
         sourceOnly = StudyFormatSwitchUiState(
-            format = StudyFormat.SOURCE_ONLY,
             title = UiText.Resource(Res.string.study_explainer_source_only_title, listOf(language.selfName)),
             description = UiText.Resource(Res.string.study_explainer_source_only),
             label = UiText.Resource(Res.string.study_explainer_label_hardest),
-            enabled = StudyFormat.SOURCE_ONLY in selection.enabled,
+            enabled = sourceOnlyEnabled,
         ),
     )
 

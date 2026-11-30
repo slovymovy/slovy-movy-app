@@ -668,7 +668,7 @@
     <string name="study_explainer_listen_title">На слых</string>
     <string name="study_explainer_listen">Толькі на слых, без тэксту.</string>
     <string name="study_explainer_source_only_title">Толькі %1$s</string>
-    <string name="study_explainer_source_only">Тлумачэнне без перакладу.</string>
+    <string name="study_explainer_source_only">Тлумачэнне на мове, якую вы вывучаеце. Выключыце, каб па магчымасці атрымліваць заданні з перакладам.</string>
     <string name="study_explainer_label_hardest">Самы складаны</string>
     <string name="study_explainer_done">Гатова</string>
     <string name="study_remove_title">Выдаліць «%1$s» з «Маіх слоў»?</string>

@@ -26,38 +26,29 @@ class StatsService(
     private val clock: Clock,
 ) {
 
-    /**
-     * [studiedFamilies] are the task families the learner studies this language in. A word's
-     * stage is judged on its cards in those families only, so a learner on a limited selection of
-     * formats can still bring a word to learned; cards of switched-off families keep their
-     * scheduling but are not counted.
-     */
     @OptIn(ExperimentalTime::class)
     fun rewardSnapshot(
         langCode: String,
-        studiedFamilies: Collection<CardFamily>,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
         today: LocalDate = clock.now().toLocalDateTime(timeZone).date,
     ): StatsRewardSnapshot {
         val practicedDays = practicedDays(langCode = langCode, timeZone = timeZone)
         return StatsRewardSnapshot(
             streakDays = computeStreak(today = today, practicedDays = practicedDays),
-            pipeline = pipelineSnapshot(langCode, studiedFamilies),
+            pipeline = pipelineSnapshot(langCode),
         )
     }
 
-    fun pipelineSnapshot(langCode: String, studiedFamilies: Collection<CardFamily>): List<StatsPipelineStage> =
+    fun pipelineSnapshot(langCode: String): List<StatsPipelineStage> =
         computePipeline(
             cardRows = learning.selectCardSchedulingByLang(langCode).executeAsList(),
             queuedCount = learning.countPendingFavoritesByLang(langCode).executeAsOne().toInt(),
-            studiedFamilies = studiedFamilies,
         )
 
     @OptIn(ExperimentalTime::class)
     fun statsScreenData(
         langCode: String,
         today: LocalDate,
-        studiedFamilies: Collection<CardFamily>,
         timeZone: TimeZone = TimeZone.currentSystemDefault(),
     ): StatsScreenData = PerformanceMonitoring.startTrace("stats_screen_data").use { trace ->
         trace.putAttributes(mapOf("lang" to langCode))
@@ -115,12 +106,11 @@ class StatsService(
         val pipeline = computePipeline(
             cardRows = cardRows,
             queuedCount = learning.countPendingFavoritesByLang(langCode).executeAsOne().toInt(),
-            studiedFamilies = studiedFamilies,
         )
 
         val nowMs = clock.now().toEpochMilliseconds()
-        val delayedDueLemmaCount = learning.countDelayedDueLemmasByLang(langCode, nowMs, studiedFamilies).executeAsOne().toInt()
-        val delayedDueCardCount = learning.countDelayedDueCardsByLang(langCode, nowMs, studiedFamilies).executeAsOne().toInt()
+        val delayedDueLemmaCount = learning.countDelayedDueLemmasByLang(langCode, nowMs).executeAsOne().toInt()
+        val delayedDueCardCount = learning.countDelayedDueCardsByLang(langCode, nowMs).executeAsOne().toInt()
 
         trace.putMetric("card_rows", cardRows.size.toLong())
         trace.putMetric("queued_lemmas", queuedLemmas.size.toLong())
@@ -217,19 +207,14 @@ class StatsService(
     private fun computePipeline(
         cardRows: List<SelectCardSchedulingByLang>,
         queuedCount: Int,
-        studiedFamilies: Collection<CardFamily>,
     ): List<StatsPipelineStage> {
         val counts = StatsPipelineStageId.entries.associateWith { 0 }.toMutableMap()
         counts[StatsPipelineStageId.QUEUE] = queuedCount
-        val studied = studiedFamilies.toSet()
         cardRows
             .groupBy { it.sense_id }
             .values
             .forEach { senseCards ->
-                val studiedCards = senseCards.filter { it.family in studied }
-                // A sense with cards only in switched-off families is waiting for intake to
-                // re-enter it in a studied one, which is what the queue stage means.
-                val stage = if (studiedCards.isEmpty()) StatsPipelineStageId.QUEUE else classifySense(studiedCards)
+                val stage = classifySense(senseCards)
                 counts[stage] = counts.getValue(stage) + 1
             }
         return StatsPipelineStageId.entries.map { id ->
@@ -269,33 +254,30 @@ class StatsService(
         )
     }
 
-    /** Lemmas with a card due now in one of [allowedFamilies]: what a session would serve. */
     @OptIn(ExperimentalTime::class)
-    suspend fun dueNow(langCode: String, allowedFamilies: Collection<CardFamily>): Int = withContext(Dispatchers.IO) {
+    suspend fun dueNow(langCode: String, excludedFamilies: Set<CardFamily>): Int = withContext(Dispatchers.IO) {
         val now = clock.now().toEpochMilliseconds()
         learning.countDueCardsByLangDistinctByLemma(
             lang_code = langCode,
             now = now,
-            allowed_families = allowedFamilies,
+            allowed_families = CardFamily.entries - excludedFamilies,
         ).executeAsOne().toInt()
     }
 
     @OptIn(ExperimentalTime::class)
-    fun reviewQueueStats(langCode: String, studiedFamilies: Collection<CardFamily>): ReviewQueueStats {
+    fun reviewQueueStats(langCode: String): ReviewQueueStats {
         val now = clock.now().toEpochMilliseconds()
         return ReviewQueueStats(
             activeCardCount = learning.countCardsByLang(langCode).executeAsOne().toInt(),
             dueToday = learning.countDueCardsByLangDistinctByLemma(
                 lang_code = langCode,
                 now = now,
-                allowed_families = studiedFamilies,
+                allowed_families = CardFamily.entries,
             ).executeAsOne().toInt(),
-            delayedDueLemmaCount = learning.countDelayedDueLemmasByLang(langCode, now, studiedFamilies).executeAsOne().toInt(),
-            delayedDueCardCount = learning.countDelayedDueCardsByLang(langCode, now, studiedFamilies).executeAsOne().toInt(),
+            delayedDueLemmaCount = learning.countDelayedDueLemmasByLang(langCode, now).executeAsOne().toInt(),
+            delayedDueCardCount = learning.countDelayedDueCardsByLang(langCode, now).executeAsOne().toInt(),
             pendingFavoriteLemmaCount = learning.countPendingFavoriteLemmasByLang(langCode).executeAsOne().toInt(),
-            // Over the studied families only: a hidden card due now must not read as "next
-            // review: now" and hide the study-done card behind an empty study card.
-            nextReviewAtEpochMs = learning.selectNextReviewAtByLang(langCode, studiedFamilies).executeAsOne().next_review_at,
+            nextReviewAtEpochMs = learning.selectNextReviewAtByLang(langCode).executeAsOne().next_review_at,
         )
     }
 

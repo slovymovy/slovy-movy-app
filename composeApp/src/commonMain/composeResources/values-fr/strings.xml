@@ -668,7 +668,7 @@
     <string name="study_explainer_listen_title">Écoute</string>
     <string name="study_explainer_listen">Tu l’entends, sans texte.</string>
     <string name="study_explainer_source_only_title">%1$s uniquement</string>
-    <string name="study_explainer_source_only">Expliqué sans aucune traduction.</string>
+    <string name="study_explainer_source_only">Une définition dans la langue que tu apprends. Désactive cette option pour avoir un exercice avec traduction quand c’est possible.</string>
     <string name="study_explainer_label_hardest">Le plus difficile</string>
     <string name="study_explainer_done">Terminé</string>
     <string name="study_remove_title">Retirer « %1$s » de Mes mots ?</string>

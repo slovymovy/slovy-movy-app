@@ -130,7 +130,6 @@ fun App(
             favoritesRepository = container.favoritesRepository,
             intakeService = container.intakeService,
             statsService = container.statsService,
-            studyFormats = container.studyFormatsRepository::get,
         )
         favoritesViewModel.updateReviewState(reviewState.toFavoriteLanguageReviewUiState())
         hasFavoritesToReview = reviewState.hasDueCards
@@ -141,7 +140,6 @@ fun App(
             favoritesRepository = container.favoritesRepository,
             intakeService = container.intakeService,
             statsService = container.statsService,
-            studyFormats = container.studyFormatsRepository::get,
         )
         favoritesViewModel.updateReviewState(reviewState.toFavoriteLanguageReviewUiState())
         hasFavoritesToReview = reviewState.hasDueCards
@@ -165,7 +163,6 @@ fun App(
                 container.dictionaryClient,
                 container.appDataExporter,
                 settingsRepository,
-                container.studyFormatsRepository,
                 platform,
                 buildConfig,
                 onDictionaryDataChanged = { recoverFavorites ->
@@ -749,7 +746,6 @@ fun App(
                             statsService = container.statsService,
                             dictionaryRepository = container.dictionaryRepository,
                             settingsRepository = settingsRepository,
-                            studyFormatsRepository = container.studyFormatsRepository,
                             clock = Clock.System,
                         )
                     }
@@ -784,7 +780,6 @@ fun App(
                             sessionService = container.sessionService,
                             statsService = container.statsService,
                             settingsRepository = settingsRepository,
-                            studyFormatsRepository = container.studyFormatsRepository,
                             appScope = appCoroutineScope,
                             clock = Clock.System,
                             ttsManager = container.ttsManager,
@@ -806,6 +801,15 @@ fun App(
                     }
                     StudySessionScreen(
                         viewModel = viewModel,
+                        formatsPage = { language, onDismiss ->
+                            val formats = viewModel(viewModelStoreOwner = backStackEntry) {
+                                StudyFormatsViewModel(
+                                    language, settingsRepository, container.dictionaryRepository::defaultTranslationTargets,
+                                    appCoroutineScope, "study",
+                                )
+                            }
+                            StudyFormatsScreen(viewModel = formats, onBack = onDismiss)
+                        },
                         // The session reports its own end, so that a session closed with the
                         // system back button is still counted; these only navigate.
                         onCancel = {
@@ -858,15 +862,8 @@ fun App(
                     }
                     val viewModel = viewModel(viewModelStoreOwner = backStackEntry) {
                         StudyFormatsViewModel(
-                            language = language,
-                            studyFormatsRepository = container.studyFormatsRepository,
-                            appScope = appCoroutineScope,
-                            onChanged = { changed ->
-                                // Intake re-enters words in the formats still studied, and the
-                                // review badge counts only those, so both must be recomputed.
-                                favoritesReviewCoordinator.invalidateIntakeCacheForLanguage(changed)
-                                appCoroutineScope.launch { refreshFavoritesDueCountsOnly() }
-                            },
+                            language, settingsRepository, container.dictionaryRepository::defaultTranslationTargets,
+                            appCoroutineScope, "settings",
                         )
                     }
                     StudyFormatsScreen(
@@ -879,7 +876,6 @@ fun App(
                         DeveloperViewModel(
                             favoritesRepository = container.favoritesRepository,
                             intake = container.intakeService,
-                            studyFormats = container.studyFormatsRepository::get,
                             listsService = container.listsService,
                             learningLanguagesProvider = {
                                 dataManager.listDownloadedDatabases()

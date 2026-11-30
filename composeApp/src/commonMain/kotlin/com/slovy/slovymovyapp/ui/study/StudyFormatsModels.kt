@@ -1,6 +1,5 @@
 package com.slovy.slovymovyapp.ui.study
 
-import com.slovy.slovymovyapp.data.learning.StudyFormat
 import com.slovy.slovymovyapp.i18n.UiText
 
 /**
@@ -33,8 +32,6 @@ data class StudyFormatStepUiState(
 )
 
 data class StudyFormatSwitchUiState(
-    /** The format the card switches. */
-    val format: StudyFormat,
     val title: UiText,
     val description: UiText,
     /** The difficulty tag shown after the title. */

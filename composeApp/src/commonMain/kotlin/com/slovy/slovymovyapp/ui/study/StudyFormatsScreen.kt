@@ -64,8 +64,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.slovy.slovymovyapp.data.learning.StudyFormat
-import com.slovy.slovymovyapp.i18n.UiText
+import com.slovy.slovymovyapp.data.Language
 import com.slovy.slovymovyapp.i18n.resolve
 import com.slovy.slovymovyapp.ui.ThemePreviewProvider
 import com.slovy.slovymovyapp.ui.ThemedPreview
@@ -85,7 +84,8 @@ import slovymovyapp.composeapp.generated.resources.Res
 import slovymovyapp.composeapp.generated.resources.study_explainer_done
 import slovymovyapp.composeapp.generated.resources.study_explainer_title
 
-/** The formats page opened from Settings for one learning language. */
+/** The formats page for one learning language in Settings or a study session. */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun StudyFormatsScreen(
     viewModel: StudyFormatsViewModel,
@@ -94,12 +94,21 @@ fun StudyFormatsScreen(
     LaunchedEffect(viewModel.closed) {
         if (viewModel.closed) onBack()
     }
-    val state = viewModel.state ?: return
+    val dismiss = {
+        viewModel.resetScroll()
+        onBack()
+    }
+    BackHandler(onBack = dismiss)
+    val state = viewModel.state
+    if (state == null) {
+        Surface(modifier = Modifier.fillMaxSize()) {}
+        return
+    }
     StudyFormatsContent(
         state = state,
         scrollState = viewModel.scrollState,
-        onToggle = viewModel::toggle,
-        onDismiss = onBack,
+        onToggle = viewModel::toggleSourceOnly,
+        onDismiss = dismiss,
         modifier = Modifier.fillMaxSize(),
     )
 }
@@ -132,18 +141,14 @@ private const val FADE_MILLIS = 150
  * when off, with the rail into it turning dotted. Text changes colour instead of fading, so it
  * keeps its contrast in both states.
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun StudyFormatsContent(
     state: StudyFormatsUiState,
     scrollState: ScrollState,
-    onToggle: (StudyFormat) -> Unit,
+    onToggle: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // The page covers the session, so the system back gesture must close the page, not the
-    // session behind it.
-    BackHandler(onBack = onDismiss)
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background,
@@ -342,7 +347,7 @@ private fun StudyFormatStepItem(
 private fun SourceOnlyCard(
     option: StudyFormatSwitchUiState,
     languageCode: String,
-    onToggle: (StudyFormat) -> Unit,
+    onToggle: () -> Unit,
     modifier: Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -391,7 +396,7 @@ private fun SourceOnlyCard(
                 interactionSource = null,
                 indication = null,
                 role = Role.Switch,
-                onValueChange = { onToggle(option.format) },
+                onValueChange = { onToggle() },
             )
             .semantics { contentDescription = "$name, $label" }
             .padding(
@@ -521,46 +526,6 @@ private fun StudyFormatStep.icon(): ImageVector = when (this) {
     StudyFormatStep.LISTEN -> SlovyIcons.StudyFormatListen
 }
 
-private fun previewFormats(sourceOnlyEnabled: Boolean): StudyFormatsUiState =
-    StudyFormatsUiState(
-        intro = UiText.Plain("Formats get harder as each word sticks. Skip the last step if you like."),
-        languageCode = "nl",
-        steps = listOf(
-            StudyFormatStepUiState(
-                step = StudyFormatStep.WORD_TO_TRANSLATION,
-                title = UiText.Plain("Word → translation"),
-                description = UiText.Plain("See the word, recall the translation."),
-            ),
-            StudyFormatStepUiState(
-                step = StudyFormatStep.TRANSLATION_TO_WORD,
-                title = UiText.Plain("Translation → word"),
-                description = UiText.Plain("See the translation, recall the word."),
-            ),
-            StudyFormatStepUiState(
-                step = StudyFormatStep.FILL_THE_GAP,
-                title = UiText.Plain("Fill the gap"),
-                description = UiText.Plain("Complete the sentence."),
-            ),
-            StudyFormatStepUiState(
-                step = StudyFormatStep.SPELLING,
-                title = UiText.Plain("Spelling"),
-                description = UiText.Plain("Type the word from its translation."),
-            ),
-            StudyFormatStepUiState(
-                step = StudyFormatStep.LISTEN,
-                title = UiText.Plain("Listen"),
-                description = UiText.Plain("Hear it, no text shown."),
-            ),
-        ),
-        sourceOnly = StudyFormatSwitchUiState(
-            format = StudyFormat.SOURCE_ONLY,
-            title = UiText.Plain("Nederlands only"),
-            description = UiText.Plain("Explained with no translation."),
-            label = UiText.Plain("Hardest"),
-            enabled = sourceOnlyEnabled,
-        ),
-    )
-
 @Preview
 @Composable
 private fun StudyFormatsPreview(
@@ -568,7 +533,7 @@ private fun StudyFormatsPreview(
 ) {
     ThemedPreview(darkTheme = isDark) {
         StudyFormatsContent(
-            state = previewFormats(sourceOnlyEnabled = true),
+            state = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = true),
             scrollState = ScrollState(0),
             onToggle = {},
             onDismiss = {},
@@ -583,7 +548,7 @@ private fun StudyFormatsSourceOnlyOffPreview(
 ) {
     ThemedPreview(darkTheme = isDark) {
         StudyFormatsContent(
-            state = previewFormats(sourceOnlyEnabled = false),
+            state = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = false),
             scrollState = ScrollState(0),
             onToggle = {},
             onDismiss = {},

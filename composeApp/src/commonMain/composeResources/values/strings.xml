@@ -668,7 +668,7 @@
     <string name="study_explainer_listen_title">Listen</string>
     <string name="study_explainer_listen">Hear it, no text shown.</string>
     <string name="study_explainer_source_only_title">%1$s only</string>
-    <string name="study_explainer_source_only">Explained with no translation.</string>
+    <string name="study_explainer_source_only">A definition in the language you’re learning. Turn this off to use a translated prompt or answer whenever available.</string>
     <string name="study_explainer_label_hardest">Hardest</string>
     <string name="study_explainer_done">Done</string>
     <string name="study_remove_title">Remove "%1$s" from My words?</string>

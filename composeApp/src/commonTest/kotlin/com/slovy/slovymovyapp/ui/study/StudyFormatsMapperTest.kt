@@ -6,8 +6,6 @@ import com.slovy.slovymovyapp.data.learning.CardKind
 import com.slovy.slovymovyapp.data.learning.CardScheduling
 import com.slovy.slovymovyapp.data.learning.CardState
 import com.slovy.slovymovyapp.data.learning.CardVariant
-import com.slovy.slovymovyapp.data.learning.StudyFormat
-import com.slovy.slovymovyapp.data.learning.StudyFormatSelection
 import com.slovy.slovymovyapp.data.learning.session.SessionCard
 import com.slovy.slovymovyapp.data.remote.WordResult
 import com.slovy.slovymovyapp.i18n.UiText
@@ -31,18 +29,15 @@ import kotlin.uuid.Uuid
 
 class StudyFormatsMapperTest {
 
-    private val bothOff = StudyFormatSelection(emptySet(), playsTranslationKinds = true)
-
     @Test
     fun pageListsEveryStepInLadderOrderAndOffersOnlySourceOnlyAsASwitch() {
-        val page = studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL)
+        val page = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = true)
 
         assertEquals(
             StudyFormatStep.entries,
             page.steps.map { it.step },
             "Steps must follow the ladder, the order the families unlock in",
         )
-        assertEquals(StudyFormat.SOURCE_ONLY, page.sourceOnly.format, "The card switches the hardest format")
         val intro = assertIs<UiText.Resource>(page.intro)
         assertEquals(Res.string.study_explainer_intro, intro.key)
         assertEquals("nl", page.languageCode, "The source-only card's glyph is the studied language's code")
@@ -50,7 +45,7 @@ class StudyFormatsMapperTest {
 
     @Test
     fun stepsCarryTheirFixedCopyAndTheCardNamesTheSourceLanguage() {
-        val page = studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL)
+        val page = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = true)
 
         val expectedDescriptions = mapOf(
             StudyFormatStep.WORD_TO_TRANSLATION to Res.string.study_explainer_word_to_translation,
@@ -78,15 +73,8 @@ class StudyFormatsMapperTest {
 
     @Test
     fun cardFollowsTheSourceOnlyFormat() {
-        assertTrue(studyFormatsUiState(Language.DUTCH, StudyFormatSelection.ALL).sourceOnly.enabled)
-        assertFalse(studyFormatsUiState(Language.DUTCH, bothOff).sourceOnly.enabled)
-        assertTrue(
-            studyFormatsUiState(
-                Language.DUTCH,
-                StudyFormatSelection(setOf(StudyFormat.SOURCE_ONLY), playsTranslationKinds = true),
-            ).sourceOnly.enabled,
-            "The easiest format has no control on the page and does not change the card",
-        )
+        assertTrue(studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = true).sourceOnly.enabled)
+        assertFalse(studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = false).sourceOnly.enabled)
     }
 
     @Test

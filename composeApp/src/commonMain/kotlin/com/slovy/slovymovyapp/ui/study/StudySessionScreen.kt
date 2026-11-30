@@ -150,7 +150,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import com.slovy.slovymovyapp.data.learning.StudyFormat
+import com.slovy.slovymovyapp.data.Language
 import com.slovy.slovymovyapp.data.learning.spelling.SpellingChecker
 import com.slovy.slovymovyapp.data.util.HtmlTagParser
 import com.slovy.slovymovyapp.i18n.UiText
@@ -263,6 +263,7 @@ private val TypedCheckMaxSize = 30.dp
 @Composable
 fun StudySessionScreen(
     viewModel: StudySessionViewModel,
+    formatsPage: @Composable (Language, onDismiss: () -> Unit) -> Unit,
     onCancel: () -> Unit,
     onEnd: () -> Unit,
 ) {
@@ -279,44 +280,43 @@ fun StudySessionScreen(
         if (viewModel.exitRequested) onCancel()
     }
 
-    StudySessionScreenContent(
-        state = viewModel.state,
-        studyFormatsPage = viewModel.studyFormatsPage,
-        studyFormatsScrollState = viewModel.studyFormatsScrollState,
-        completeScrollState = viewModel.completeScrollState,
-        snackbarHostState = viewModel.snackbarHostState,
-        onCancel = viewModel::requestExit,
-        onEnd = onEnd,
-        onReveal = viewModel::reveal,
-        onRevealFirstLetterHint = viewModel::revealFirstLetterHint,
-        onRevealTranslationHint = viewModel::revealTranslationHint,
-        onTypedInputChange = viewModel::updateTypedInput,
-        onRevealTypedHint = viewModel::revealTypedHint,
-        onCheckTypedAnswer = viewModel::checkTypedAnswer,
-        onShowTypedAnswer = viewModel::showTypedAnswer,
-        onRate = viewModel::rate,
-        onToggleAudio = viewModel::toggleAudio,
-        onPostponeListeningCards = viewModel::postponeListeningCards,
-        onRetry = viewModel::retry,
-        onViewedSenseChange = viewModel::setViewedSense,
-        onOpenOverflowMenu = viewModel::openOverflowMenu,
-        onDismissOverflowMenu = viewModel::dismissOverflowMenu,
-        onToggleAutoplay = viewModel::toggleAutoplay,
-        onSuspendWord = viewModel::suspendCurrentWord,
-        onRequestRemoveFromLibrary = viewModel::requestRemoveFromLibrary,
-        onDismissRemoveConfirmation = viewModel::dismissRemoveConfirmation,
-        onConfirmRemoveFromLibrary = viewModel::confirmRemoveFromLibrary,
-        onOpenStudyFormats = viewModel::openStudyFormats,
-        onToggleStudyFormat = viewModel::toggleStudyFormat,
-        onDismissStudyFormats = viewModel::dismissStudyFormats,
-    )
+    val language = viewModel.studyFormatsPageLanguage
+    Box {
+        StudySessionScreenContent(
+            state = viewModel.state,
+            modifier = if (language != null) Modifier.clearAndSetSemantics {} else Modifier,
+            completeScrollState = viewModel.completeScrollState,
+            snackbarHostState = viewModel.snackbarHostState,
+            onCancel = viewModel::requestExit,
+            onEnd = onEnd,
+            onReveal = viewModel::reveal,
+            onRevealFirstLetterHint = viewModel::revealFirstLetterHint,
+            onRevealTranslationHint = viewModel::revealTranslationHint,
+            onTypedInputChange = viewModel::updateTypedInput,
+            onRevealTypedHint = viewModel::revealTypedHint,
+            onCheckTypedAnswer = viewModel::checkTypedAnswer,
+            onShowTypedAnswer = viewModel::showTypedAnswer,
+            onRate = viewModel::rate,
+            onToggleAudio = viewModel::toggleAudio,
+            onPostponeListeningCards = viewModel::postponeListeningCards,
+            onRetry = viewModel::retry,
+            onViewedSenseChange = viewModel::setViewedSense,
+            onOpenOverflowMenu = viewModel::openOverflowMenu,
+            onDismissOverflowMenu = viewModel::dismissOverflowMenu,
+            onToggleAutoplay = viewModel::toggleAutoplay,
+            onSuspendWord = viewModel::suspendCurrentWord,
+            onRequestRemoveFromLibrary = viewModel::requestRemoveFromLibrary,
+            onDismissRemoveConfirmation = viewModel::dismissRemoveConfirmation,
+            onConfirmRemoveFromLibrary = viewModel::confirmRemoveFromLibrary,
+            onOpenStudyFormats = viewModel::openStudyFormats,
+        )
+        if (language != null) formatsPage(language, viewModel::dismissStudyFormats)
+    }
 }
 
 @Composable
 fun StudySessionScreenContent(
     state: StudySessionUiState,
-    studyFormatsPage: StudyFormatsUiState? = null,
-    studyFormatsScrollState: ScrollState = ScrollState(0),
     completeScrollState: ScrollState = ScrollState(0),
     snackbarHostState: SnackbarHostState = SnackbarHostState(),
     onCancel: () -> Unit,
@@ -341,84 +341,7 @@ fun StudySessionScreenContent(
     onDismissRemoveConfirmation: () -> Unit = {},
     onConfirmRemoveFromLibrary: (String, String) -> Unit = { _, _ -> },
     onOpenStudyFormats: () -> Unit = {},
-    onToggleStudyFormat: (StudyFormat) -> Unit = {},
-    onDismissStudyFormats: () -> Unit = {},
     modifier: Modifier = Modifier,
-) {
-    Box(modifier = modifier) {
-        // While the page covers the session, the session's controls must not stay reachable to
-        // screen readers: a card could be graded or the session closed from behind the page.
-        val sessionSemantics = if (studyFormatsPage != null) Modifier.clearAndSetSemantics {} else Modifier
-        StudySessionStateContent(
-            modifier = sessionSemantics,
-            state = state,
-            completeScrollState = completeScrollState,
-            snackbarHostState = snackbarHostState,
-            onCancel = onCancel,
-            onEnd = onEnd,
-            onReveal = onReveal,
-            onRevealFirstLetterHint = onRevealFirstLetterHint,
-            onRevealTranslationHint = onRevealTranslationHint,
-            onTypedInputChange = onTypedInputChange,
-            onRevealTypedHint = onRevealTypedHint,
-            onCheckTypedAnswer = onCheckTypedAnswer,
-            onShowTypedAnswer = onShowTypedAnswer,
-            onRate = onRate,
-            onToggleAudio = onToggleAudio,
-            onPostponeListeningCards = onPostponeListeningCards,
-            onRetry = onRetry,
-            onViewedSenseChange = onViewedSenseChange,
-            onOpenOverflowMenu = onOpenOverflowMenu,
-            onDismissOverflowMenu = onDismissOverflowMenu,
-            onToggleAutoplay = onToggleAutoplay,
-            onSuspendWord = onSuspendWord,
-            onRequestRemoveFromLibrary = onRequestRemoveFromLibrary,
-            onDismissRemoveConfirmation = onDismissRemoveConfirmation,
-            onConfirmRemoveFromLibrary = onConfirmRemoveFromLibrary,
-            onOpenStudyFormats = onOpenStudyFormats,
-        )
-        // Drawn over the session, not inside a state branch, so the card underneath is left
-        // exactly as it was and comes back untouched when the page is dismissed.
-        studyFormatsPage?.let { page ->
-            StudyFormatsContent(
-                state = page,
-                scrollState = studyFormatsScrollState,
-                onToggle = onToggleStudyFormat,
-                onDismiss = onDismissStudyFormats,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StudySessionStateContent(
-    modifier: Modifier,
-    state: StudySessionUiState,
-    completeScrollState: ScrollState,
-    snackbarHostState: SnackbarHostState,
-    onCancel: () -> Unit,
-    onEnd: () -> Unit,
-    onReveal: () -> Unit,
-    onRevealFirstLetterHint: () -> Unit,
-    onRevealTranslationHint: () -> Unit,
-    onTypedInputChange: (TextFieldValue) -> Unit,
-    onRevealTypedHint: () -> Unit,
-    onCheckTypedAnswer: () -> Unit,
-    onShowTypedAnswer: () -> Unit,
-    onRate: (StudyRating) -> Unit,
-    onToggleAudio: (key: String, text: String) -> Unit,
-    onPostponeListeningCards: (String) -> Unit,
-    onRetry: () -> Unit,
-    onViewedSenseChange: (String) -> Unit,
-    onOpenOverflowMenu: () -> Unit,
-    onDismissOverflowMenu: () -> Unit,
-    onToggleAutoplay: (String, String) -> Unit,
-    onSuspendWord: (String, String) -> Unit,
-    onRequestRemoveFromLibrary: () -> Unit,
-    onDismissRemoveConfirmation: () -> Unit,
-    onConfirmRemoveFromLibrary: (String, String) -> Unit,
-    onOpenStudyFormats: () -> Unit,
 ) {
     when (state) {
         is StudySessionUiState.Loading -> {

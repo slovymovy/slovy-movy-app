@@ -668,7 +668,7 @@
     <string name="study_explainer_listen_title">听</string>
     <string name="study_explainer_listen">只听发音，不显示文字。</string>
     <string name="study_explainer_source_only_title">只用%1$s</string>
-    <string name="study_explainer_source_only">只有解释，没有翻译。</string>
+    <string name="study_explainer_source_only">用正在学习的语言解释词义。关闭后，有带翻译的练习时会优先使用。</string>
     <string name="study_explainer_label_hardest">最难</string>
     <string name="study_explainer_done">完成</string>
     <string name="study_remove_title">把“%1$s”从我的单词中移除？</string>

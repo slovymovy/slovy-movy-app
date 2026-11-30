@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import com.slovy.slovymovyapp.analytics.Analytics
 import com.slovy.slovymovyapp.analytics.AnalyticsEvent
 import com.slovy.slovymovyapp.data.Language
-import com.slovy.slovymovyapp.data.learning.StudyFormatsRepository
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStage
 import com.slovy.slovymovyapp.data.learning.stats.StatsPracticeDay
 import com.slovy.slovymovyapp.data.learning.stats.StatsScreenData
@@ -78,7 +77,6 @@ class StatsViewModel(
     private val statsService: StatsService,
     private val dictionaryRepository: DictionaryRepository,
     private val settingsRepository: SettingsRepository,
-    private val studyFormatsRepository: StudyFormatsRepository,
     private val clock: Clock,
 ) : ViewModel() {
     val scrollState = ScrollState(0)
@@ -251,7 +249,7 @@ class StatsViewModel(
             val load = try {
                 withContext(Dispatchers.Default) {
                     StatsLoad(
-                        data = statsService.statsScreenData(langCode, today, studyFormatsRepository.get(langCode).families),
+                        data = statsService.statsScreenData(langCode, today),
                         weeks = loadWeeks(langCode, weekStart),
                     )
                 }

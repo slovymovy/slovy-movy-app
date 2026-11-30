@@ -9,61 +9,60 @@ import androidx.lifecycle.viewModelScope
 import com.slovy.slovymovyapp.analytics.Analytics
 import com.slovy.slovymovyapp.analytics.AnalyticsEvent
 import com.slovy.slovymovyapp.data.Language
-import com.slovy.slovymovyapp.data.learning.StudyFormat
-import com.slovy.slovymovyapp.data.learning.StudyFormatsEditor
-import com.slovy.slovymovyapp.data.learning.StudyFormatsRepository
+import com.slovy.slovymovyapp.data.settings.SettingsRepository
+import com.slovy.slovymovyapp.logging.AppLogger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
-/**
- * The formats page reached from Settings. The study session hosts the same page itself, over the
- * card, through [StudySessionViewModel]; both edit the same per-language setting.
- */
 class StudyFormatsViewModel(
     private val language: Language,
-    studyFormatsRepository: StudyFormatsRepository,
-    /** Outlives this screen, so a toggle made just before leaving the page still lands. */
-    appScope: CoroutineScope,
-    /** Called after a change is stored, so review counts and intake caches can follow. */
-    onChanged: (Language) -> Unit,
+    private val settings: SettingsRepository,
+    translationTargets: suspend (Language) -> List<Language>,
+    private val appScope: CoroutineScope,
+    private val source: String,
 ) : ViewModel() {
-
-    /** Null until the stored selection has been read; the page shows nothing before that. */
     var state by mutableStateOf<StudyFormatsUiState?>(null)
         private set
-
-    /** Set when the language turns out to offer no choice; the screen leaves. */
     var closed by mutableStateOf(false)
         private set
-
-    val scrollState = ScrollState(0)
-
-    private val editor = StudyFormatsEditor(
-        repository = studyFormatsRepository,
-        language = language,
-        scope = appScope,
-        analyticsSource = "settings",
-        onSelectionChanged = { selection -> state = studyFormatsUiState(language, selection) },
-        onStored = { onChanged(language) },
-    )
+    var scrollState = ScrollState(0)
+        private set
 
     init {
         viewModelScope.launch {
-            // One resolution of the targets answers both questions.
-            val targets = studyFormatsRepository.translationTargetsOf(language)
-            if (!studyFormatsRepository.hasChoice(language, targets)) {
+            if (translationTargets(language).isEmpty()) {
                 closed = true
                 return@launch
             }
-            state = studyFormatsUiState(language, editor.load(targets))
+            state = studyFormatsUiState(language, settings.isSourceOnlyEnabled(language))
+            if (source == "settings") {
+                Analytics.logEvent(AnalyticsEvent.STUDY_FORMATS_OPEN, mapOf("lang" to language.code, "source" to source))
+            }
+        }
+    }
+
+    fun toggleSourceOnly() {
+        // Queue the write in tap order before the page can close. The next card reads the same setting.
+        appScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val enabled = try {
+                settings.toggleSourceOnly(language)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                AppLogger.warn("StudyFormats", "Unable to save source-only setting for ${language.code}", e)
+                return@launch
+            }
+            state = studyFormatsUiState(language, enabled)
             Analytics.logEvent(
-                AnalyticsEvent.STUDY_FORMATS_OPEN,
-                mapOf("lang" to language.code, "source" to "settings"),
+                AnalyticsEvent.STUDY_FORMAT_TOGGLED,
+                mapOf("lang" to language.code, "format" to "source_only", "enabled" to enabled, "source" to source),
             )
         }
     }
 
-    fun toggle(format: StudyFormat) {
-        editor.toggle(format)
+    fun resetScroll() {
+        scrollState = ScrollState(0)
     }
 }

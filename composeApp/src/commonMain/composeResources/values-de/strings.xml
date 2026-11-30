@@ -668,7 +668,7 @@
     <string name="study_explainer_listen_title">Hören</string>
     <string name="study_explainer_listen">Nur hören, kein Text.</string>
     <string name="study_explainer_source_only_title">Nur %1$s</string>
-    <string name="study_explainer_source_only">Erklärt ganz ohne Übersetzung.</string>
+    <string name="study_explainer_source_only">Eine Erklärung in deiner Lernsprache. Schaltest du das aus, bekommst du nach Möglichkeit Aufgaben mit Übersetzung.</string>
     <string name="study_explainer_label_hardest">Am schwersten</string>
     <string name="study_explainer_done">Fertig</string>
     <string name="study_remove_title">„%1$s“ aus „Meine Wörter“ entfernen?</string>
