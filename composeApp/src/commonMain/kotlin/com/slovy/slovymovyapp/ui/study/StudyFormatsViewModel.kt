@@ -19,22 +19,15 @@ import kotlinx.coroutines.launch
 class StudyFormatsViewModel(
     private val language: Language,
     private val settings: SettingsRepository,
-    translationTargets: suspend (Language) -> List<Language>,
     private val appScope: CoroutineScope,
     private val source: String,
 ) : ViewModel() {
     var state by mutableStateOf<StudyFormatsUiState?>(null)
         private set
-    var closed by mutableStateOf(false)
-        private set
     val scrollState = ScrollState(0)
 
     init {
         viewModelScope.launch {
-            if (translationTargets(language).isEmpty()) {
-                closed = true
-                return@launch
-            }
             state = studyFormatsUiState(language, settings.isSourceOnlyEnabled(language))
             if (source == "settings") {
                 Analytics.logEvent(AnalyticsEvent.STUDY_FORMATS_OPEN, mapOf("lang" to language.code, "source" to source))

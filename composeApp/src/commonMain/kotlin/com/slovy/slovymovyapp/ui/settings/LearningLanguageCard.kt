@@ -37,8 +37,6 @@ data class LearningLanguageUiState(
     val isExpanded: Boolean = false,
     val dictionarySizeBytes: Long,
     val translations: List<TranslationUiState> = emptyList(),
-    /** Whether the language has translation targets to choose study formats with. */
-    val hasStudyFormats: Boolean,
 ) {
     companion object {
         /**
@@ -185,7 +183,7 @@ fun LearningLanguageCard(
                 )
             }
 
-            if (state.isExpanded && state.translations.isNotEmpty()) {
+            if (state.isExpanded) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -193,11 +191,13 @@ fun LearningLanguageCard(
                         .padding(bottom = AppSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                 ) {
-                    Text(
-                        text = stringResource(Res.string.settings_translations_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (state.translations.isNotEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.settings_translations_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     // Downloaded first, then available, then online-only
                     val sorted = state.translations.sortedWith(
@@ -217,12 +217,7 @@ fun LearningLanguageCard(
                         )
                     }
 
-                    // Only with configured translation languages, not merely downloaded ones:
-                    // without them every word comes back in the one source-only format, and
-                    // there is nothing to choose.
-                    if (state.hasStudyFormats) {
-                        StudyFormatsRow(onClick = onOpenStudyFormats)
-                    }
+                    StudyFormatsRow(onClick = onOpenStudyFormats)
                 }
             }
         }
@@ -649,7 +644,6 @@ private fun LearningLanguageCardPreview(
                 language = Language.DUTCH,
                 isExpanded = true,
                 dictionarySizeBytes = 12 * 1024 * 1024L,
-                hasStudyFormats = true,
                 translations = listOf(
                     TranslationUiState(
                         targetLanguage = Language.ENGLISH,
@@ -693,7 +687,6 @@ private fun LearningLanguageCardCollapsedPreview(
                 language = Language.DUTCH,
                 isExpanded = false,
                 dictionarySizeBytes = 12 * 1024 * 1024L,
-                hasStudyFormats = true,
                 translations = listOf(
                     TranslationUiState(
                         targetLanguage = Language.ENGLISH,

@@ -46,7 +46,6 @@ class TypedCardBackSettlesTest {
                     ),
                 ),
                 side = StudyCardSide.BACK,
-                canOpenStudyFormats = false,
                 ratingOptions = listOf(
                     StudyRatingUiState(StudyRating.AGAIN, "< 1min"),
                     StudyRatingUiState(StudyRating.GOOD, "1d"),

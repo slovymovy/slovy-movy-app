@@ -1,7 +1,6 @@
 package com.slovy.slovymovyapp.ui.study
 
 import com.slovy.slovymovyapp.data.Language
-import com.slovy.slovymovyapp.data.learning.session.SessionCard
 import com.slovy.slovymovyapp.i18n.UiText
 import slovymovyapp.composeapp.generated.resources.*
 
@@ -43,11 +42,3 @@ fun studyFormatsUiState(language: Language, sourceOnlyEnabled: Boolean): StudyFo
             enabled = sourceOnlyEnabled,
         ),
     )
-
-/**
- * Whether the formats page exists for this card: only with translation languages, since without
- * them there is one format and nothing to choose, and only for a known language. The menu row
- * and the page both use this, so the row never opens nothing.
- */
-fun SessionCard.hasStudyFormatsPage(): Boolean =
-    translationTargets.isNotEmpty() && Language.fromCodeOrNull(card.langCode) != null

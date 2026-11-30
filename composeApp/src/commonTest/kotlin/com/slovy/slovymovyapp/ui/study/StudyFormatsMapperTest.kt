@@ -1,13 +1,6 @@
 package com.slovy.slovymovyapp.ui.study
 
 import com.slovy.slovymovyapp.data.Language
-import com.slovy.slovymovyapp.data.learning.Card
-import com.slovy.slovymovyapp.data.learning.CardKind
-import com.slovy.slovymovyapp.data.learning.CardScheduling
-import com.slovy.slovymovyapp.data.learning.CardState
-import com.slovy.slovymovyapp.data.learning.CardVariant
-import com.slovy.slovymovyapp.data.learning.session.SessionCard
-import com.slovy.slovymovyapp.data.remote.WordResult
 import com.slovy.slovymovyapp.i18n.UiText
 import slovymovyapp.composeapp.generated.resources.Res
 import slovymovyapp.composeapp.generated.resources.study_explainer_fill_gap
@@ -25,7 +18,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlin.uuid.Uuid
 
 class StudyFormatsMapperTest {
 
@@ -77,70 +69,6 @@ class StudyFormatsMapperTest {
         assertFalse(studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = false).sourceOnly.enabled)
     }
 
-    @Test
-    fun targetOnlySetupHasNoPage() {
-        val card = sessionCard(
-            variant = CardVariant(CardKind.WORD_TO_SOURCE_DEFINITION, targetLang = null),
-            translationTargets = emptyList(),
-        )
-
-        assertFalse(card.hasStudyFormatsPage(), "Without translation languages there is one format and nothing to choose")
-    }
-
-    @Test
-    fun unknownLanguageHasNoPage() {
-        val card = sessionCard(
-            variant = CardVariant(CardKind.WORD_TO_TRANSLATION, targetLang = Language.ENGLISH.code),
-            translationTargets = listOf(Language.ENGLISH),
-            langCode = "xx",
-        )
-
-        assertFalse(card.hasStudyFormatsPage(), "A language the app does not know cannot name itself on the page")
-    }
-
-    @Test
-    fun bilingualSetupHasAPage() {
-        val card = sessionCard(
-            variant = CardVariant(CardKind.WORD_TO_TRANSLATION, targetLang = Language.ENGLISH.code),
-            translationTargets = listOf(Language.ENGLISH),
-        )
-
-        assertTrue(card.hasStudyFormatsPage())
-    }
-
     private fun StudyFormatsUiState.step(step: StudyFormatStep): StudyFormatStepUiState =
         assertNotNull(steps.firstOrNull { it.step == step }, "Missing step $step")
-
-    private fun sessionCard(
-        variant: CardVariant,
-        translationTargets: List<Language>,
-        langCode: String = Language.DUTCH.code,
-    ): SessionCard =
-        SessionCard(
-            card = Card(
-                id = Uuid.parse("00000000-0000-0000-0000-000000000201"),
-                senseId = Uuid.parse("00000000-0000-0000-0000-000000000101"),
-                lemmaId = Uuid.parse("00000000-0000-0000-0000-000000000301"),
-                langCode = langCode,
-                family = variant.kind.family,
-                answerKey = "gezellig",
-                scheduling = CardScheduling(
-                    state = CardState.REVIEW,
-                    stability = 1.0,
-                    difficulty = 1.0,
-                    dueEpochMs = 0L,
-                    lastReviewEpochMs = null,
-                    reps = 0,
-                    lapses = 0,
-                    createdAtEpochMs = 0L,
-                    availableAfterEpochMs = null,
-                    suspended = false,
-                ),
-            ),
-            variant = variant,
-            wordResult = WordResult(card = null),
-            senseId = "00000000-0000-0000-0000-000000000101",
-            example = null,
-            translationTargets = translationTargets,
-        )
 }

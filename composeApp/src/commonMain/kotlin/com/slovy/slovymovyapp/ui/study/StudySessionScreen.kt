@@ -668,7 +668,7 @@ private fun StudySessionActiveContent(
         if (state.isOverflowMenuOpen) {
             StudySessionOverflowSheet(
                 autoplayEnabled = state.isAutoplayEnabled,
-                onOpenStudyFormats = onOpenStudyFormats.takeIf { state.canOpenStudyFormats },
+                onOpenStudyFormats = onOpenStudyFormats,
                 onToggleAutoplay = { onToggleAutoplay(autoplaySavedOnMessage, autoplaySavedOffMessage) },
                 onSuspendWord = { onSuspendWord(suspendedMessage, suspendedUndoLabel) },
                 onRequestRemoveFromLibrary = onRequestRemoveFromLibrary,
@@ -848,7 +848,7 @@ private fun StudySessionProgressLabel(
 @Composable
 private fun StudySessionOverflowSheet(
     autoplayEnabled: Boolean,
-    onOpenStudyFormats: (() -> Unit)?,
+    onOpenStudyFormats: () -> Unit,
     onToggleAutoplay: () -> Unit,
     onSuspendWord: () -> Unit,
     onRequestRemoveFromLibrary: () -> Unit,
@@ -910,24 +910,22 @@ private fun StudySessionOverflowSheet(
         )
         // Help lives last, under a hairline: the sheet is opened to act on the card, and
         // the actions keep the top; the page is there for whoever scans further.
-        if (onOpenStudyFormats != null) {
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = AppSpacing.sm),
-                thickness = Dp.Hairline,
-                color = MaterialTheme.colorScheme.outlineVariant,
-            )
-            StudyOverflowMenuItem(
-                icon = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
-                        contentDescription = null,
-                    )
-                },
-                label = stringResource(Res.string.study_actions_explainer),
-                supporting = stringResource(Res.string.study_actions_explainer_description),
-                onClick = onOpenStudyFormats,
-            )
-        }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = AppSpacing.sm),
+            thickness = Dp.Hairline,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        StudyOverflowMenuItem(
+            icon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                    contentDescription = null,
+                )
+            },
+            label = stringResource(Res.string.study_actions_explainer),
+            supporting = stringResource(Res.string.study_actions_explainer_description),
+            onClick = onOpenStudyFormats,
+        )
         Spacer(Modifier.height(AppSpacing.lg))
     }
 }
@@ -3480,7 +3478,6 @@ private fun activeState(
     card = card,
     side = side,
     ratingOptions = sampleRatings(),
-    canOpenStudyFormats = true,
 )
 
 @Preview

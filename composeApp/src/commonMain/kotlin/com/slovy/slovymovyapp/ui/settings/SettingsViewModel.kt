@@ -236,8 +236,7 @@ class SettingsViewModel(
             state = state.copy(isLoadingAvailable = state.learningLanguages.isEmpty())
             try {
                 val downloadedFiles = dataDbManager.listDownloadedDatabases()
-                val configuredTargets = settingsRepository.getTranslationLanguagesOrNull()
-                val translationPrefs = configuredTargets.orEmpty()
+                val translationPrefs = loadTranslationLanguages()
 
                 val installedDicts = downloadedFiles
                     .filterIsInstance<DatabaseFileInfo.Dictionary>()
@@ -304,8 +303,7 @@ class SettingsViewModel(
                         language = language,
                         isExpanded = false, // placeholder, merged below
                         dictionarySizeBytes = dictSize,
-                        translations = translations,
-                        hasStudyFormats = language.translationTargetsAmong(configuredTargets ?: downloadedTargetsForLang).isNotEmpty(),
+                        translations = translations
                     )
                 }
 

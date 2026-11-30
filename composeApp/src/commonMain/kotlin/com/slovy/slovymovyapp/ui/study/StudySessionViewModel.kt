@@ -301,7 +301,7 @@ class StudySessionViewModel(
     /** Opens "How studying works" from the actions menu. */
     fun openStudyFormats(navigate: () -> Unit) {
         val active = state as? StudySessionUiState.Active ?: return
-        if (active.isSubmittingReview || !active.canOpenStudyFormats) return
+        if (active.isSubmittingReview) return
         val card = currentCard ?: return
         state = active.copy(isOverflowMenuOpen = false)
         Analytics.logEvent(
@@ -992,7 +992,6 @@ class StudySessionViewModel(
             ratingOptions = emptyList(),
             viewedSenseId = uiCard.activeSenseId,
             isAutoplayEnabled = autoplayEnabled,
-            canOpenStudyFormats = sessionCard.hasStudyFormatsPage(),
         )
         if (autoplayEnabled) {
             autoplayFrontAudioText(uiCard)?.let { playAudio(key = StudyAudioKeys.WORD, text = it, logClick = false) }
