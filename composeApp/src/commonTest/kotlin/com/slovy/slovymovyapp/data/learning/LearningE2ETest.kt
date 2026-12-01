@@ -1682,6 +1682,45 @@ class LearningE2ETest : BaseTest() {
         }
     }
 
+    @Test
+    fun source_only_preference_changes_the_variant_of_an_existing_card() = runBlocking {
+        withEnv(includeTranslation = true) { env ->
+            val fixture = env.seedSense("studypreference")
+            env.seedTranslation(fixture.senseId, fixture.lemmaPosId)
+            env.addFavorite(fixture)
+            val card = env.insertTask(fixture, CardFamily.RECOGNIZE_SENSE, stability = 20.0)
+            env.insertReviewLog(card.id, CardKind.WORD_TO_TRANSLATION, "ru")
+            val stages = env.stats.pipelineSnapshot("en")
+
+            assertEquals(CardKind.WORD_TO_SOURCE_DEFINITION, env.nextLoadedCard("en").variant.kind)
+            val bilingual = env.nextLoadedCard("en", sourceOnlyEnabled = false)
+            assertEquals(CardKind.WORD_TO_TRANSLATION, bilingual.variant.kind)
+            assertEquals(card.id, bilingual.card.id)
+            assertEquals(CardKind.WORD_TO_SOURCE_DEFINITION, env.nextLoadedCard("en").variant.kind)
+            assertEquals(listOf(card), env.app.favoritesQueries.selectCardsByFavorite(fixture.senseId, "en").executeAsList())
+            assertEquals(stages, env.stats.pipelineSnapshot("en"))
+        }
+    }
+
+    @Test
+    fun partial_translation_uses_the_same_recognition_card_as_a_source_only_fallback() = runBlocking {
+        withEnv(includeTranslation = true) { env ->
+            val fixture = env.seedSense("onlyaword")
+            // Recognition needs both a translation word and a translated definition.
+            env.translation!!.translationQueries.insertSenseTranslation(
+                fixture.senseId, "en", "ru", 0, "слово", "слово", null, fixture.lemmaId, fixture.lemmaPosId,
+            )
+            env.addFavorite(fixture)
+            env.intake.runIntake("en")
+            val original = env.app.favoritesQueries.selectCardsByFavorite(fixture.senseId, "en").executeAsOne()
+
+            val fallback = env.nextLoadedCard("en", sourceOnlyEnabled = false)
+            assertEquals(CardKind.WORD_TO_SOURCE_DEFINITION, fallback.variant.kind)
+            assertEquals(original.id, fallback.card.id)
+            assertEquals(listOf(original), env.app.favoritesQueries.selectCardsByFavorite(fixture.senseId, "en").executeAsList())
+        }
+    }
+
     private suspend fun withEnv(
         includeTranslation: Boolean,
         config: FsrsConfig = FsrsDefaults.config(),
@@ -1894,8 +1933,8 @@ class LearningE2ETest : BaseTest() {
         return DbHandle(driver, DatabaseProvider.createAppDatabase(driver))
     }
 
-    private suspend fun Env.nextLoadedCard(langCode: String) =
-        session.nextCard(langCode, start, emptySet())
+    private suspend fun Env.nextLoadedCard(langCode: String, sourceOnlyEnabled: Boolean = true) =
+        session.nextCard(langCode, start, emptySet(), sourceOnlyEnabled = sourceOnlyEnabled)
             .first { it == null || it.loadState() != SessionCardLoadState.LOADING }
             .let { card ->
                 assertNotNull(

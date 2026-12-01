@@ -411,6 +411,12 @@ answers also apply same-sense cross-family credit and unlock the next family onc
 the last-shown kind. `ExamplePicker` favors examples that were not seen recently. `SessionCard.loadState()` exposes
 explicit `LOADING`/`READY`/`ERROR` states and load-error reasons so UI can distinguish retry from skip.
 
+The formats page explains all six formats and offers one per-language switch for source-only definitions.
+For a language with no translation languages every other format needs a translation, so the page shows them as
+unavailable and the definitions card as the one format in use, with no switch.
+When off, review selection prefers a ready bilingual variant of the same card and falls back to the source
+definition when necessary. Intake, unlock rules and statistics operate on the usual card families.
+
 `StatsService` owns queue/global/screen snapshots, streak/practice data, and the pipeline stages `QUEUE`, `NEW`,
 `FRESH`, `MIDDLE`, `STRONG`, and `LEARNED`. Its retrievability function is reused in session priority.
 `FavoritesReviewCoordinator` (in `data/learning/review`) caches a full intake refresh for five minutes per language;

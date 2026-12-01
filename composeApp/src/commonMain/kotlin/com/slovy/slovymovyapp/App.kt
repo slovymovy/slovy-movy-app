@@ -40,6 +40,8 @@ import com.slovy.slovymovyapp.ui.listdetail.*
 import com.slovy.slovymovyapp.ui.languagesetup.*
 import com.slovy.slovymovyapp.ui.download.*
 import com.slovy.slovymovyapp.ui.study.StudySessionScreen
+import com.slovy.slovymovyapp.ui.study.StudyFormatsScreen
+import com.slovy.slovymovyapp.ui.study.StudyFormatsViewModel
 import com.slovy.slovymovyapp.ui.study.StudySessionViewModel
 import com.slovy.slovymovyapp.ui.reader.TextReaderScreen
 import com.slovy.slovymovyapp.ui.reader.TextReaderViewModel
@@ -799,6 +801,9 @@ fun App(
                     }
                     StudySessionScreen(
                         viewModel = viewModel,
+                        onOpenStudyFormats = {
+                            navController.navigate(AppDestination.StudyFormats(langCode = args.langCode, source = "study"))
+                        },
                         // The session reports its own end, so that a session closed with the
                         // system back button is still counted; these only navigate.
                         onCancel = {
@@ -836,7 +841,31 @@ fun App(
                         onNavigateToDeveloper = {
                             navController.navigate(AppDestination.Developer)
                         },
+                        onOpenStudyFormats = { language ->
+                            logEvent(AnalyticsEvent.STUDY_FORMATS_OPEN, mapOf("lang" to language.code, "source" to "settings"))
+                            navController.navigate(AppDestination.StudyFormats(langCode = language.code))
+                        },
                         hasFavoritesToReview = hasFavoritesToReview,
+                    )
+                }
+                screens.screen<AppDestination.StudyFormats>(interruptibleByShare = true) { backStackEntry ->
+                    val args = backStackEntry.toRoute<AppDestination.StudyFormats>()
+                    val language = Language.fromCodeOrNull(args.langCode)
+                    if (language == null) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                        return@screen
+                    }
+                    val viewModel = viewModel(viewModelStoreOwner = backStackEntry) {
+                        StudyFormatsViewModel(
+                            language, settingsRepository,
+                            container.dictionaryRepository::defaultTranslationTargets,
+                            appCoroutineScope,
+                            source = args.source,
+                        )
+                    }
+                    StudyFormatsScreen(
+                        viewModel = viewModel,
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 screens.screen<AppDestination.Developer>(interruptibleByShare = true) { backStackEntry ->

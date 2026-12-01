@@ -298,6 +298,23 @@ class StudySessionViewModel(
         state = active.copy(isOverflowMenuOpen = false)
     }
 
+    /** Opens "How studying works" from the actions menu. */
+    fun openStudyFormats(navigate: () -> Unit) {
+        val active = state as? StudySessionUiState.Active ?: return
+        if (active.isSubmittingReview) return
+        val card = currentCard ?: return
+        state = active.copy(isOverflowMenuOpen = false)
+        Analytics.logEvent(
+            AnalyticsEvent.STUDY_FORMATS_OPEN,
+            mapOf(
+                "lang" to langCode,
+                "source" to "study",
+                "variant" to card.variant.kind.name.lowercase(),
+            ),
+        )
+        navigate()
+    }
+
     /**
      * Flips autoplay for this session and saves it as the preference every later session starts
      * with. The matching message confirms the save; it is only shown once the write has landed.
@@ -1008,11 +1025,12 @@ class StudySessionViewModel(
     private fun autoplayBackAudioText(card: StudyCardUiState): String? =
         if (autoplayFrontAudioText(card) != null) null else card.back.audioText
 
-    private fun nextSessionCard() =
+    private suspend fun nextSessionCard() =
         sessionService.nextCard(
             langCode = langCode,
             sessionStartedAt = sessionStartedAt,
             excludedFamilies = excludedCardFamiliesForSession(),
+            sourceOnlyEnabled = language?.let { settingsRepository.isSourceOnlyEnabled(it) } ?: true,
         )
 
     private suspend fun buildCompleteState(): StudySessionCompleteUiState {

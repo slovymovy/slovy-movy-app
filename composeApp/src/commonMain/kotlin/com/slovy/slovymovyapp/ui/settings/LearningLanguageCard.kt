@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -35,7 +36,7 @@ data class LearningLanguageUiState(
     val language: Language,
     val isExpanded: Boolean = false,
     val dictionarySizeBytes: Long,
-    val translations: List<TranslationUiState> = emptyList()
+    val translations: List<TranslationUiState> = emptyList(),
 ) {
     companion object {
         /**
@@ -72,7 +73,8 @@ fun LearningLanguageCard(
     onRemove: () -> Unit,
     onDownloadTranslation: (Language) -> Unit,
     onCancelDownload: (String) -> Unit,
-    onDeleteTranslation: (Language) -> Unit
+    onDeleteTranslation: (Language) -> Unit,
+    onOpenStudyFormats: () -> Unit,
 ) {
     val expandedStateDescription = stringResource(Res.string.common_state_expanded)
     val collapsedStateDescription = stringResource(Res.string.common_state_collapsed)
@@ -181,7 +183,7 @@ fun LearningLanguageCard(
                 )
             }
 
-            if (state.isExpanded && state.translations.isNotEmpty()) {
+            if (state.isExpanded) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -189,11 +191,13 @@ fun LearningLanguageCard(
                         .padding(bottom = AppSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)
                 ) {
-                    Text(
-                        text = stringResource(Res.string.settings_translations_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (state.translations.isNotEmpty()) {
+                        Text(
+                            text = stringResource(Res.string.settings_translations_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     // Downloaded first, then available, then online-only
                     val sorted = state.translations.sortedWith(
@@ -212,8 +216,43 @@ fun LearningLanguageCard(
                             onDelete = { onDeleteTranslation(translation.targetLanguage) }
                         )
                     }
+
+                    StudyFormatsRow(onClick = onOpenStudyFormats)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StudyFormatsRow(onClick: () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        onClick = onClick,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpacing.md, vertical = AppSpacing.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(Res.string.study_actions_explainer),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = stringResource(Res.string.study_actions_explainer_description),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -631,7 +670,8 @@ private fun LearningLanguageCardPreview(
             onRemove = {},
             onDownloadTranslation = {},
             onCancelDownload = {},
-            onDeleteTranslation = {}
+            onDeleteTranslation = {},
+            onOpenStudyFormats = {},
         )
     }
 }
@@ -666,7 +706,8 @@ private fun LearningLanguageCardCollapsedPreview(
             onRemove = {},
             onDownloadTranslation = {},
             onCancelDownload = {},
-            onDeleteTranslation = {}
+            onDeleteTranslation = {},
+            onOpenStudyFormats = {},
         )
     }
 }

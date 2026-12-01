@@ -16,10 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
@@ -59,17 +56,21 @@ import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -77,6 +78,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -103,6 +105,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
@@ -178,6 +181,8 @@ import slovymovyapp.composeapp.generated.resources.study_actions_autoplay_descri
 import slovymovyapp.composeapp.generated.resources.study_actions_autoplay_on
 import slovymovyapp.composeapp.generated.resources.study_autoplay_saved_off
 import slovymovyapp.composeapp.generated.resources.study_autoplay_saved_on
+import slovymovyapp.composeapp.generated.resources.study_actions_explainer
+import slovymovyapp.composeapp.generated.resources.study_actions_explainer_description
 import slovymovyapp.composeapp.generated.resources.study_actions_menu
 import slovymovyapp.composeapp.generated.resources.study_actions_remove
 import slovymovyapp.composeapp.generated.resources.study_actions_suspend
@@ -256,6 +261,7 @@ private val TypedCheckMaxSize = 30.dp
 @Composable
 fun StudySessionScreen(
     viewModel: StudySessionViewModel,
+    onOpenStudyFormats: () -> Unit,
     onCancel: () -> Unit,
     onEnd: () -> Unit,
 ) {
@@ -297,6 +303,7 @@ fun StudySessionScreen(
         onRequestRemoveFromLibrary = viewModel::requestRemoveFromLibrary,
         onDismissRemoveConfirmation = viewModel::dismissRemoveConfirmation,
         onConfirmRemoveFromLibrary = viewModel::confirmRemoveFromLibrary,
+        onOpenStudyFormats = { viewModel.openStudyFormats(onOpenStudyFormats) },
     )
 }
 
@@ -326,6 +333,7 @@ fun StudySessionScreenContent(
     onRequestRemoveFromLibrary: () -> Unit = {},
     onDismissRemoveConfirmation: () -> Unit = {},
     onConfirmRemoveFromLibrary: (String, String) -> Unit = { _, _ -> },
+    onOpenStudyFormats: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -417,6 +425,7 @@ fun StudySessionScreenContent(
             onRequestRemoveFromLibrary = onRequestRemoveFromLibrary,
             onDismissRemoveConfirmation = onDismissRemoveConfirmation,
             onConfirmRemoveFromLibrary = onConfirmRemoveFromLibrary,
+            onOpenStudyFormats = onOpenStudyFormats,
             snackbarHostState = snackbarHostState,
             modifier = modifier,
         )
@@ -562,6 +571,7 @@ private fun StudySessionActiveContent(
     onRequestRemoveFromLibrary: () -> Unit,
     onDismissRemoveConfirmation: () -> Unit,
     onConfirmRemoveFromLibrary: (String, String) -> Unit,
+    onOpenStudyFormats: () -> Unit,
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier,
 ) {
@@ -658,6 +668,7 @@ private fun StudySessionActiveContent(
         if (state.isOverflowMenuOpen) {
             StudySessionOverflowSheet(
                 autoplayEnabled = state.isAutoplayEnabled,
+                onOpenStudyFormats = onOpenStudyFormats,
                 onToggleAutoplay = { onToggleAutoplay(autoplaySavedOnMessage, autoplaySavedOffMessage) },
                 onSuspendWord = { onSuspendWord(suspendedMessage, suspendedUndoLabel) },
                 onRequestRemoveFromLibrary = onRequestRemoveFromLibrary,
@@ -833,87 +844,89 @@ private fun StudySessionProgressLabel(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StudySessionOverflowSheet(
     autoplayEnabled: Boolean,
+    onOpenStudyFormats: () -> Unit,
     onToggleAutoplay: () -> Unit,
     onSuspendWord: () -> Unit,
     onRequestRemoveFromLibrary: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.4f))
-            .clickable(onClick = onDismiss),
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(Unit) { focusManager.clearFocus() }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        scrimColor = Color.Black.copy(alpha = 0.4f),
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 0.dp,
-            shadowElevation = 8.dp,
-        ) {
-            Column(
-                modifier = Modifier
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(top = AppSpacing.sm, bottom = AppSpacing.lg),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .width(32.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
+        StudyOverflowMenuItem(
+            icon = {
+                Icon(
+                    imageVector = SpeakerVector,
+                    contentDescription = null,
                 )
-                Spacer(Modifier.height(AppSpacing.sm))
-                StudyOverflowMenuItem(
-                    icon = {
-                        Icon(
-                            imageVector = SpeakerVector,
-                            contentDescription = null,
-                        )
-                    },
-                    label = stringResource(Res.string.study_actions_autoplay),
-                    supporting = stringResource(Res.string.study_actions_autoplay_description),
-                    trailing = {
-                        Switch(
-                            checked = autoplayEnabled,
-                            onCheckedChange = { onToggleAutoplay() },
-                            modifier = Modifier.clearAndSetSemantics {},
-                        )
-                    },
-                    role = Role.Switch,
-                    toggleValue = autoplayEnabled,
-                    onClick = onToggleAutoplay,
+            },
+            label = stringResource(Res.string.study_actions_autoplay),
+            supporting = stringResource(Res.string.study_actions_autoplay_description),
+            trailing = {
+                Switch(
+                    checked = autoplayEnabled,
+                    onCheckedChange = { onToggleAutoplay() },
+                    modifier = Modifier.clearAndSetSemantics {},
                 )
-                StudyOverflowMenuItem(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.PauseCircle,
-                            contentDescription = null,
-                        )
-                    },
-                    label = stringResource(Res.string.study_actions_suspend),
-                    supporting = stringResource(Res.string.study_actions_suspend_description),
-                    onClick = onSuspendWord,
+            },
+            role = Role.Switch,
+            toggleValue = autoplayEnabled,
+            onClick = onToggleAutoplay,
+        )
+        StudyOverflowMenuItem(
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.PauseCircle,
+                    contentDescription = null,
                 )
-                StudyOverflowMenuItem(
-                    icon = {
-                        Icon(
-                            imageVector = Icons.Filled.Delete,
-                            contentDescription = null,
-                        )
-                    },
-                    label = stringResource(Res.string.study_actions_remove),
-                    destructive = true,
-                    onClick = onRequestRemoveFromLibrary,
+            },
+            label = stringResource(Res.string.study_actions_suspend),
+            supporting = stringResource(Res.string.study_actions_suspend_description),
+            onClick = onSuspendWord,
+        )
+        StudyOverflowMenuItem(
+            icon = {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = null,
                 )
-            }
-        }
+            },
+            label = stringResource(Res.string.study_actions_remove),
+            destructive = true,
+            onClick = onRequestRemoveFromLibrary,
+        )
+        // Help lives last, under a hairline: the sheet is opened to act on the card, and
+        // the actions keep the top; the page is there for whoever scans further.
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = AppSpacing.sm),
+            thickness = Dp.Hairline,
+            color = MaterialTheme.colorScheme.outlineVariant,
+        )
+        StudyOverflowMenuItem(
+            icon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                    contentDescription = null,
+                )
+            },
+            label = stringResource(Res.string.study_actions_explainer),
+            supporting = stringResource(Res.string.study_actions_explainer_description),
+            onClick = onOpenStudyFormats,
+        )
+        Spacer(Modifier.height(AppSpacing.lg))
     }
 }
 

@@ -45,6 +45,7 @@ class SessionService(
         langCode: String,
         sessionStartedAt: Instant,
         excludedFamilies: Set<CardFamily>,
+        sourceOnlyEnabled: Boolean = true,
     ): Flow<SessionCard?> = flow {
         PerformanceMonitoring.startTrace("session_next_card").useWithResult(successResult = "empty") {
             putAttribute("lang", langCode)
@@ -61,7 +62,7 @@ class SessionService(
                 putMetric("candidates", candidates.size.toLong())
                 for ((card, priorityScore) in candidates) {
                     attemptedCandidates += 1
-                    val sessionCard = loadUntilTerminal(card) {
+                    val sessionCard = loadUntilTerminal(card, sourceOnlyEnabled) {
                         loadingEmissions += 1
                     }
                     if (sessionCard == null) {
@@ -255,7 +256,7 @@ class SessionService(
         }
     }
 
-    private suspend fun loadSessionCard(card: Card): Flow<Pair<WordResult, SessionCard?>>? {
+    private suspend fun loadSessionCard(card: Card, sourceOnlyEnabled: Boolean): Flow<Pair<WordResult, SessionCard?>>? {
         val favorite =
             learning.selectFavoriteWithActivation(card.senseId.toString(), card.langCode).executeAsOneOrNull()
                 ?: return null
@@ -270,15 +271,16 @@ class SessionService(
             lemma = favorite.lemma,
             translationTargets = targets,
         ).map { result ->
-            result to result.toSessionCard(card, targets)
+            result to result.toSessionCard(card, targets, sourceOnlyEnabled)
         }
     }
 
     private suspend fun FlowCollector<SessionCard?>.loadUntilTerminal(
         card: Card,
+        sourceOnlyEnabled: Boolean,
         onLoadingEmission: () -> Unit,
     ): SessionCard? {
-        val sessionCardFlow = loadSessionCard(card) ?: return null
+        val sessionCardFlow = loadSessionCard(card, sourceOnlyEnabled) ?: return null
         return sessionCardFlow
             .onEach { (result, sessionCard) ->
                 if (sessionCard != null && result.isFetchLoading()) {
@@ -606,7 +608,11 @@ class SessionService(
         )
     }
 
-    private fun WordResult.toSessionCard(card: Card, translationTargets: List<Language>): SessionCard? {
+    private fun WordResult.toSessionCard(
+        card: Card,
+        translationTargets: List<Language>,
+        sourceOnlyEnabled: Boolean,
+    ): SessionCard? {
         val senseId = card.senseId.toString()
         val sense = this.card?.findSense(senseId)
         val studiedSenseIds = learning.selectActiveSenseIdsByLemma(
@@ -617,7 +623,15 @@ class SessionService(
             toSessionCard(card, variant, senseId, sense, studiedSenseIds, translationTargets)
         }
 
-        return sessionCards.firstOrNull { it.loadState() == SessionCardLoadState.READY }
+        // Only the two definition variants have no target language. Keep them as a fallback
+        // when this particular card has no playable bilingual variant.
+        if (!sourceOnlyEnabled) {
+            val bilingual = sessionCards.filter { it.variant.targetLang != null }
+            bilingual.firstOrNull(SessionCard::isReady)?.let { return it }
+            // A translation still in flight can supply a playable prompt on the next emission.
+            if (isTranslationLoading) return bilingual.firstOrNull { it.loadState() == SessionCardLoadState.LOADING }
+        }
+        return sessionCards.firstOrNull(SessionCard::isReady)
             ?: sessionCards.firstOrNull { it.loadState() == SessionCardLoadState.LOADING }
             ?: sessionCards.firstOrNull()
     }

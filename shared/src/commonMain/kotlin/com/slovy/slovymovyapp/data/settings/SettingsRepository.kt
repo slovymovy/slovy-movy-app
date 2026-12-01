@@ -4,8 +4,11 @@ import com.slovy.slovymovyapp.data.Language
 import com.slovy.slovymovyapp.db.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -107,6 +110,29 @@ class SettingsRepository(private val db: AppDatabase) {
 
     suspend fun setStudyAutoplay(enabled: Boolean) {
         insert(Setting(Setting.Name.STUDY_AUTOPLAY, JsonPrimitive(enabled)))
+    }
+
+    // A session opened just after a tap reads the committed preference, including across screens.
+    private val studyFormatsMutex = Mutex()
+
+    suspend fun isSourceOnlyEnabled(language: Language): Boolean = studyFormatsMutex.withLock {
+        val formats = getById(Setting.Name.STUDY_FORMATS)?.value as? JsonObject
+        sourceOnlyEnabled(formats, language)
+    }
+
+    private fun sourceOnlyEnabled(formats: JsonObject?, language: Language): Boolean =
+        (formats?.get(language.code) as? JsonPrimitive)?.booleanOrNull ?: true
+
+    suspend fun toggleSourceOnly(language: Language): Boolean = studyFormatsMutex.withLock {
+        withContext(Dispatchers.IO) {
+            db.settingsQueries.transactionWithResult {
+                val key = Setting.Name.STUDY_FORMATS
+                val formats = db.settingsQueries.selectById(key).executeAsOneOrNull()?.json_value as? JsonObject
+                val enabled = !sourceOnlyEnabled(formats, language)
+                db.settingsQueries.insertSetting(key, JsonObject(formats.orEmpty() + (language.code to JsonPrimitive(enabled))))
+                enabled
+            }
+        }
     }
 
     companion object {
