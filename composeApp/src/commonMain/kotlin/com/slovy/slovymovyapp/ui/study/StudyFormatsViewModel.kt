@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 class StudyFormatsViewModel(
     private val language: Language,
     private val settings: SettingsRepository,
+    /** The learner's translation languages for a language, as the study session resolves them. */
+    private val translationTargets: suspend (Language) -> List<Language>,
     private val appScope: CoroutineScope,
     private val source: String,
 ) : ViewModel() {
@@ -26,13 +28,17 @@ class StudyFormatsViewModel(
         private set
     val scrollState = ScrollState(0)
 
+    private var hasTranslations = true
+
     init {
         viewModelScope.launch {
-            state = studyFormatsUiState(language, settings.isSourceOnlyEnabled(language))
+            hasTranslations = translationTargets(language).isNotEmpty()
+            state = studyFormatsUiState(language, settings.isSourceOnlyEnabled(language), hasTranslations)
         }
     }
 
     fun toggleSourceOnly() {
+        if (state?.sourceOnly?.switchable != true) return
         // Queue the write in tap order before the page can close. The next card reads the same setting.
         appScope.launch(start = CoroutineStart.UNDISPATCHED) {
             val enabled = try {
@@ -43,7 +49,7 @@ class StudyFormatsViewModel(
                 AppLogger.warn("StudyFormats", "Unable to save source-only setting for ${language.code}", e)
                 return@launch
             }
-            state = studyFormatsUiState(language, enabled)
+            state = studyFormatsUiState(language, enabled, hasTranslations)
             Analytics.logEvent(
                 AnalyticsEvent.STUDY_FORMAT_TOGGLED,
                 mapOf("lang" to language.code, "format" to "source_only", "enabled" to enabled, "source" to source),

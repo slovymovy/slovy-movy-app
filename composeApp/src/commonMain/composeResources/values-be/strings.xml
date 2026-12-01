@@ -657,6 +657,7 @@
     <string name="study_actions_explainer_description">Розныя фарматы паўтарэння слова</string>
     <string name="study_explainer_title">Як вы будзеце займацца</string>
     <string name="study_explainer_intro">Фарматы ўскладняюцца па меры запамінання слова. Апошні крок можна прапусціць.</string>
+    <string name="study_explainer_intro_no_translations">Вы займаецеся толькі па тлумачэннях. Для астатніх фарматаў патрэбна мова перакладу.</string>
     <string name="study_explainer_word_to_translation_title">Слова → пераклад</string>
     <string name="study_explainer_word_to_translation">Бачыце слова, узгадваеце пераклад.</string>
     <string name="study_explainer_translation_to_word_title">Пераклад → слова</string>
@@ -668,7 +669,8 @@
     <string name="study_explainer_listen_title">На слых</string>
     <string name="study_explainer_listen">Толькі на слых, без тэксту.</string>
     <string name="study_explainer_source_only_title">Толькі %1$s</string>
-    <string name="study_explainer_source_only">Тлумачэнне на мове, якую вы вывучаеце. Выключыце, каб па магчымасці атрымліваць заданні з перакладам.</string>
+    <string name="study_explainer_source_only">Толькі тлумачэнне слова на мове, якую вы вывучаеце. Без перакладаў.</string>
+    <string name="study_explainer_definition">Бачыце слова і ўспамінаеце значэнне — або наадварот.</string>
     <string name="study_explainer_label_hardest">Самы складаны</string>
     <string name="study_explainer_done">Гатова</string>
     <string name="study_remove_title">Выдаліць «%1$s» з «Маіх слоў»?</string>

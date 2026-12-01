@@ -657,6 +657,7 @@
     <string name="study_actions_explainer_description">Las distintas formas de repasar una palabra</string>
     <string name="study_explainer_title">Así practicarás</string>
     <string name="study_explainer_intro">Los formatos se vuelven más difíciles a medida que cada palabra se afianza. Si quieres, sáltate el último paso.</string>
+    <string name="study_explainer_intro_no_translations">Practicas solo con definiciones. Los demás formatos necesitan un idioma de traducción.</string>
     <string name="study_explainer_word_to_translation_title">Palabra → traducción</string>
     <string name="study_explainer_word_to_translation">Ves la palabra, recuerdas la traducción.</string>
     <string name="study_explainer_translation_to_word_title">Traducción → palabra</string>
@@ -668,7 +669,8 @@
     <string name="study_explainer_listen_title">Escucha</string>
     <string name="study_explainer_listen">Solo la oyes, sin texto.</string>
     <string name="study_explainer_source_only_title">Solo %1$s</string>
-    <string name="study_explainer_source_only">Una definición en el idioma que aprendes. Desactiva esta opción para usar ejercicios con traducción siempre que sea posible.</string>
+    <string name="study_explainer_source_only">Solo la definición de la palabra en el idioma que aprendes. Sin traducciones.</string>
+    <string name="study_explainer_definition">Ves la palabra y recuerdas su significado, o al revés.</string>
     <string name="study_explainer_label_hardest">El más difícil</string>
     <string name="study_explainer_done">Listo</string>
     <string name="study_remove_title">¿Quitar «%1$s» de Mis palabras?</string>

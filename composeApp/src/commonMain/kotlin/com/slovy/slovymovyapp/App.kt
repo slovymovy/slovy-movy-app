@@ -858,6 +858,7 @@ fun App(
                     val viewModel = viewModel(viewModelStoreOwner = backStackEntry) {
                         StudyFormatsViewModel(
                             language, settingsRepository,
+                            container.dictionaryRepository::defaultTranslationTargets,
                             appCoroutineScope,
                             source = args.source,
                         )

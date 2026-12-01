@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collectionInfo
 import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -121,10 +122,13 @@ private const val FADE_MILLIS = 150
 
 /**
  * The formats are one ordered path: a node per step joined by a rail. The first five steps only
- * explain and never change. The last one, the source-only format, is the page's single setting
- * and is drawn as a card that is itself the switch: tinted and lifted when on, a plain outline
- * when off, with the rail into it turning dotted. Text changes colour instead of fading, so it
- * keeps its contrast in both states.
+ * explain. The last one, the definition-only format, is the page's single setting and is drawn
+ * as a card that is itself the switch: tinted and lifted when on, a plain outline when off, with
+ * the rail into it turning dotted. Text changes colour instead of fading, so it keeps its
+ * contrast in both states.
+ *
+ * For a language with no translation languages the steps are drawn as out of reach, in the same
+ * muted outline as a card switched off, and the card is the one format in use, with no switch.
  */
 @Composable
 fun StudyFormatsContent(
@@ -201,12 +205,12 @@ fun StudyFormatsContent(
                         StudyFormatStepItem(
                             step = step,
                             index = index,
-                            railAbove = if (index == 0) RailStyle.NONE else RailStyle.SOLID,
+                            railAbove = if (index == 0) RailStyle.NONE else RailStyle.between(step),
                             // The rail out of the last step leads to the card and follows its switch.
                             railBelow = if (index == state.steps.lastIndex) {
-                                RailStyle.into(state.sourceOnly)
+                                RailStyle.into(state.sourceOnly, from = step)
                             } else {
-                                RailStyle.SOLID
+                                RailStyle.between(step)
                             },
                         )
                     }
@@ -219,7 +223,7 @@ fun StudyFormatsContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     Rail(
-                        style = RailStyle.into(state.sourceOnly),
+                        style = RailStyle.into(state.sourceOnly, from = state.steps.last()),
                         color = railColor(),
                         modifier = Modifier.fillMaxHeight(),
                     )
@@ -253,7 +257,10 @@ fun StudyFormatsContent(
     }
 }
 
-/** A read-only step of the path: plain text for a screen reader, with a decorative node and rail. */
+/**
+ * A read-only step of the path: plain text for a screen reader, with a decorative node and rail.
+ * A step out of reach is muted by colour, not opacity, and announced as disabled.
+ */
 @Composable
 private fun StudyFormatStepItem(
     step: StudyFormatStepUiState,
@@ -267,7 +274,10 @@ private fun StudyFormatStepItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) { collectionItemInfo = CollectionItemInfo(index, 1, 0, 1) }
+            .semantics(mergeDescendants = true) {
+                collectionItemInfo = CollectionItemInfo(index, 1, 0, 1)
+                if (!step.available) disabled()
+            }
             .heightIn(min = StepMinHeight),
     ) {
         Column(
@@ -285,7 +295,7 @@ private fun StudyFormatStepItem(
                     fontSize = 16.sp,
                     lineHeight = 20.sp,
                 ),
-                color = onSurface,
+                color = if (step.available) onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 text = step.description.resolve(),
@@ -305,14 +315,16 @@ private fun StudyFormatStepItem(
                     modifier = Modifier
                         .size(StepNodeSize)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .border(1.5.dp, onSurface.copy(alpha = 0.22f), CircleShape),
+                        .background(
+                            if (step.available) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+                        )
+                        .border(1.5.dp, onSurface.copy(alpha = if (step.available) 0.22f else 0.18f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = step.step.icon(),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (step.available) 1f else 0.55f),
                         modifier = Modifier.size(StepGlyphSize),
                     )
                 }
@@ -326,11 +338,14 @@ private fun StudyFormatStepItem(
  * The last step and the page's only setting. The whole card is the switch: one target for a
  * finger and one node for a screen reader, read as the format's name with its tag and its on/off
  * state; the switch inside only draws the state. No ripple: the card changing is the feedback.
+ *
+ * A card that is not switchable is drawn as on, without the switch, and is plain text to a
+ * screen reader.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SourceOnlyCard(
-    option: StudyFormatSwitchUiState,
+    option: StudyFormatCardUiState,
     languageCode: String,
     onToggle: () -> Unit,
     modifier: Modifier,
@@ -363,7 +378,20 @@ private fun SourceOnlyCard(
         tween(FADE_MILLIS),
     )
     val name = option.title.resolve()
-    val label = option.label.resolve()
+    val label = option.label?.resolve()
+    val interaction = if (option.switchable) {
+        Modifier
+            .toggleable(
+                value = on,
+                interactionSource = null,
+                indication = null,
+                role = Role.Switch,
+                onValueChange = { onToggle() },
+            )
+            .semantics { contentDescription = listOfNotNull(name, label).joinToString(", ") }
+    } else {
+        Modifier.semantics(mergeDescendants = true) {}
+    }
     Row(
         modifier = modifier
             .shadow(
@@ -376,14 +404,7 @@ private fun SourceOnlyCard(
             .clip(CardShape)
             .background(fill)
             .border(CardBorderWidth, border, CardShape)
-            .toggleable(
-                value = on,
-                interactionSource = null,
-                indication = null,
-                role = Role.Switch,
-                onValueChange = { onToggle() },
-            )
-            .semantics { contentDescription = "$name, $label" }
+            .then(interaction)
             .padding(
                 start = CardBorderWidth + CardStartPadding,
                 top = CardBorderWidth + AppSpacing.lg,
@@ -433,7 +454,7 @@ private fun SourceOnlyCard(
                     ),
                     color = nameColor,
                 )
-                DifficultyTag(label)
+                if (label != null) DifficultyTag(label)
             }
             Text(
                 text = option.description.resolve(),
@@ -442,7 +463,7 @@ private fun SourceOnlyCard(
             )
         }
         // The card carries the semantics and the gesture; the switch only draws the state.
-        Switch(checked = on, onCheckedChange = null)
+        if (option.switchable) Switch(checked = on, onCheckedChange = null)
     }
 }
 
@@ -470,8 +491,12 @@ private enum class RailStyle {
     DOTTED;
 
     companion object {
-        /** The rail leading into the card: solid while its format is on, dotted while it is off. */
-        fun into(option: StudyFormatSwitchUiState): RailStyle = if (option.enabled) SOLID else DOTTED
+        /** The rail beside a step: solid on the path the learner walks, dotted where it is out of reach. */
+        fun between(step: StudyFormatStepUiState): RailStyle = if (step.available) SOLID else DOTTED
+
+        /** The rail leading into the card: solid only when both the step before it and the card are played. */
+        fun into(card: StudyFormatCardUiState, from: StudyFormatStepUiState): RailStyle =
+            if (card.enabled && from.available) SOLID else DOTTED
     }
 }
 
@@ -518,7 +543,7 @@ private fun StudyFormatsPreview(
 ) {
     ThemedPreview(darkTheme = isDark) {
         StudyFormatsContent(
-            state = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = true),
+            state = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = true, hasTranslations = true),
             scrollState = ScrollState(0),
             onToggle = {},
             onDismiss = {},
@@ -533,7 +558,22 @@ private fun StudyFormatsSourceOnlyOffPreview(
 ) {
     ThemedPreview(darkTheme = isDark) {
         StudyFormatsContent(
-            state = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = false),
+            state = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = false, hasTranslations = true),
+            scrollState = ScrollState(0),
+            onToggle = {},
+            onDismiss = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun StudyFormatsNoTranslationsPreview(
+    @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
+) {
+    ThemedPreview(darkTheme = isDark) {
+        StudyFormatsContent(
+            state = studyFormatsUiState(Language.DUTCH, sourceOnlyEnabled = true, hasTranslations = false),
             scrollState = ScrollState(0),
             onToggle = {},
             onDismiss = {},

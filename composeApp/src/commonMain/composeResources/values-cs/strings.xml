@@ -657,6 +657,7 @@
     <string name="study_actions_explainer_description">Různé způsoby opakování slovíček</string>
     <string name="study_explainer_title">Jak budeš procvičovat</string>
     <string name="study_explainer_intro">Formáty jsou těžší, jak si slovo upevňuješ. Poslední krok můžeš přeskočit.</string>
+    <string name="study_explainer_intro_no_translations">Procvičuješ jen pomocí vysvětlení. Ostatní formáty potřebují jazyk překladu.</string>
     <string name="study_explainer_word_to_translation_title">Slovo → překlad</string>
     <string name="study_explainer_word_to_translation">Vidíš slovo, vybavíš si překlad.</string>
     <string name="study_explainer_translation_to_word_title">Překlad → slovo</string>
@@ -668,7 +669,8 @@
     <string name="study_explainer_listen_title">Poslouchej</string>
     <string name="study_explainer_listen">Jen posloucháš, bez textu.</string>
     <string name="study_explainer_source_only_title">Jen %1$s</string>
-    <string name="study_explainer_source_only">Vysvětlení v jazyce, který se učíš. Když tuto možnost vypneš, dostaneš úlohu s překladem, pokud je k dispozici.</string>
+    <string name="study_explainer_source_only">Jen vysvětlení slova v jazyce, který se učíš. Bez překladů.</string>
+    <string name="study_explainer_definition">Vidíš slovo a vybavíš si význam, nebo naopak.</string>
     <string name="study_explainer_label_hardest">Nejtěžší</string>
     <string name="study_explainer_done">Hotovo</string>
     <string name="study_remove_title">Odebrat „%1$s“ z Mých slov?</string>

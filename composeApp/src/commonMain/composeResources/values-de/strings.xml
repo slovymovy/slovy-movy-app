@@ -657,6 +657,7 @@
     <string name="study_actions_explainer_description">Verschiedene Wege, ein Wort zu wiederholen</string>
     <string name="study_explainer_title">So übst du</string>
     <string name="study_explainer_intro">Die Formate werden schwerer, je besser ein Wort sitzt. Den letzten Schritt kannst du überspringen.</string>
+    <string name="study_explainer_intro_no_translations">Du übst nur mit Erklärungen. Die anderen Formate brauchen eine Übersetzungssprache.</string>
     <string name="study_explainer_word_to_translation_title">Wort → Übersetzung</string>
     <string name="study_explainer_word_to_translation">Wort sehen, Übersetzung abrufen.</string>
     <string name="study_explainer_translation_to_word_title">Übersetzung → Wort</string>
@@ -668,7 +669,8 @@
     <string name="study_explainer_listen_title">Hören</string>
     <string name="study_explainer_listen">Nur hören, kein Text.</string>
     <string name="study_explainer_source_only_title">Nur %1$s</string>
-    <string name="study_explainer_source_only">Eine Erklärung in deiner Lernsprache. Schaltest du das aus, bekommst du nach Möglichkeit Aufgaben mit Übersetzung.</string>
+    <string name="study_explainer_source_only">Nur die Erklärung des Wortes in deiner Lernsprache. Keine Übersetzungen.</string>
+    <string name="study_explainer_definition">Du siehst das Wort und erinnerst dich an die Bedeutung – oder umgekehrt.</string>
     <string name="study_explainer_label_hardest">Am schwersten</string>
     <string name="study_explainer_done">Fertig</string>
     <string name="study_remove_title">„%1$s“ aus „Meine Wörter“ entfernen?</string>

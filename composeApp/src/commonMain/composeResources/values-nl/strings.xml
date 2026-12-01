@@ -657,6 +657,7 @@
     <string name="study_actions_explainer_description">De verschillende manieren om een woord te herhalen</string>
     <string name="study_explainer_title">Zo ga je oefenen</string>
     <string name="study_explainer_intro">De oefenvormen worden moeilijker naarmate een woord beter blijft hangen. De laatste stap kun je overslaan.</string>
+    <string name="study_explainer_intro_no_translations">Je oefent alleen met uitleg. Voor de andere oefenvormen is een vertaaltaal nodig.</string>
     <string name="study_explainer_word_to_translation_title">Woord → vertaling</string>
     <string name="study_explainer_word_to_translation">Zie het woord, haal de vertaling op.</string>
     <string name="study_explainer_translation_to_word_title">Vertaling → woord</string>
@@ -668,7 +669,8 @@
     <string name="study_explainer_listen_title">Luister</string>
     <string name="study_explainer_listen">Alleen horen, geen tekst.</string>
     <string name="study_explainer_source_only_title">Alleen %1$s</string>
-    <string name="study_explainer_source_only">Een uitleg in de taal die je leert. Zet dit uit om waar mogelijk opdrachten met vertaling te krijgen.</string>
+    <string name="study_explainer_source_only">Alleen de uitleg van het woord in de taal die je leert. Geen vertalingen.</string>
+    <string name="study_explainer_definition">Je ziet het woord en haalt de betekenis op, of andersom.</string>
     <string name="study_explainer_label_hardest">Moeilijkst</string>
     <string name="study_explainer_done">Klaar</string>
     <string name="study_remove_title">"%1$s" verwijderen uit Mijn woorden?</string>

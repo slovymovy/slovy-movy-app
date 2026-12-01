@@ -657,6 +657,7 @@
     <string name="study_actions_explainer_description">复习单词的几种方式</string>
     <string name="study_explainer_title">你将如何练习</string>
     <string name="study_explainer_intro">单词记得越牢，形式就越难。最后一步可以跳过。</string>
+    <string name="study_explainer_intro_no_translations">你只用释义练习。其他形式需要翻译语言。</string>
     <string name="study_explainer_word_to_translation_title">单词 → 翻译</string>
     <string name="study_explainer_word_to_translation">看到单词，回想翻译。</string>
     <string name="study_explainer_translation_to_word_title">翻译 → 单词</string>
@@ -668,7 +669,8 @@
     <string name="study_explainer_listen_title">听</string>
     <string name="study_explainer_listen">只听发音，不显示文字。</string>
     <string name="study_explainer_source_only_title">只用%1$s</string>
-    <string name="study_explainer_source_only">用正在学习的语言解释词义。关闭后，有带翻译的练习时会优先使用。</string>
+    <string name="study_explainer_source_only">只用正在学习的语言解释词义。不带翻译。</string>
+    <string name="study_explainer_definition">看到单词回想词义，或者反过来。</string>
     <string name="study_explainer_label_hardest">最难</string>
     <string name="study_explainer_done">完成</string>
     <string name="study_remove_title">把“%1$s”从我的单词中移除？</string>
