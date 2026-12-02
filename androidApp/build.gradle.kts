@@ -1,3 +1,4 @@
+import com.android.build.api.variant.HostTestBuilder
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -91,6 +92,27 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+
+    testOptions {
+        unitTests {
+            // TODO(https://issuetracker.google.com/issues/572377862): workaround for AGP's Compose Preview
+            //  task, remove together with the androidComponents block below.
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+// AGP 9.5 registers generate<Variant>ComposePreviewRunfiles for every variant, and creating that task
+// throws unless the variant has a unit-test component with Android resources. AGP 9 only gives one to
+// the tested build type, so anything that realizes every task (IDE sync, `tasks --all`) fails on debug
+// and release.
+// TODO(https://issuetracker.google.com/issues/572377862): remove this block and the testOptions above
+//  once the AGP in libs.versions.toml has the fix; `gradlew :androidApp:tasks --all` passing without
+//  them is the check.
+androidComponents {
+    beforeVariants { variantBuilder ->
+        variantBuilder.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }
 
