@@ -45,6 +45,10 @@ object FsrsDefaults {
     const val COOLDOWN_JITTER_RATIO: Double = 0.2
     const val SELECTION_CANDIDATE_LIMIT: Int = 50
 
+    // Priority points, where a day overdue is worth two: reorders cards that came due within about
+    // half an hour of each other and leaves every larger difference in urgency alone.
+    const val SELECTION_JITTER: Double = 0.05
+
     val DEFAULT_INTAKE_FAMILIES: List<CardFamily> = listOf(
         CardFamily.RECOGNIZE_SENSE,
     )
@@ -192,6 +196,7 @@ object FsrsDefaults {
         backwardCreditDelayCap = BACKWARD_CREDIT_DELAY_CAP,
         cooldownJitterRatio = COOLDOWN_JITTER_RATIO,
         selectionCandidateLimit = SELECTION_CANDIDATE_LIMIT,
+        selectionJitter = SELECTION_JITTER,
     )
 
     fun config(): FsrsConfig = config
