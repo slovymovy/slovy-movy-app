@@ -26,6 +26,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToLong
+import kotlin.random.Random
 import kotlin.time.*
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -369,8 +370,14 @@ class SessionService(
         }
         val overdueBonus = (((now - scheduling.dueEpochMs).coerceAtLeast(0L).toDouble() / DAY.inWholeMilliseconds) * 2.0)
             .coerceAtMost(50.0)
-        return memoryUrgency + overdueBonus - collisionPenalty(card, recentReviews)
+        return memoryUrgency + overdueBonus + selectionJitter(card) - collisionPenalty(card, recentReviews)
     }
+
+    // Cards rated alike in one session come due seconds apart, so without this they would return in
+    // the order they were first shown and the learner would memorise the sequence. The seed includes
+    // reps: the offset holds while the card waits and changes after every review.
+    private fun selectionJitter(card: Card): Double =
+        Random(fuzzSeed(card)).nextDouble() * config.selectionJitter
 
     private fun collisionPenalty(card: Card, recentReviews: List<SelectRecentReviewedCards>): Double {
         if (recentReviews.take(3).any { it.sense_id == card.senseId }) return HARD_EXCLUDE
