@@ -37,6 +37,7 @@ data class FsrsConfig(
     val backwardCreditDelayCap: Duration,
     val cooldownJitterRatio: Double,
     val selectionCandidateLimit: Int,
+    val selectionJitter: Double,
 )
 
 /**

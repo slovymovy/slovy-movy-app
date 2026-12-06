@@ -233,6 +233,47 @@ class LearningE2ETest : BaseTest() {
     }
 
     @Test
+    fun cards_rated_alike_do_not_come_back_in_the_order_they_were_shown() = runBlocking {
+        withEnv(includeTranslation = false, selectionJitter = FsrsDefaults.SELECTION_JITTER) { env ->
+            val inserted = (0 until 8).map { index ->
+                val fixture = env.seedSense(lemma = "sequence$index")
+                env.addFavorite(fixture)
+                env.insertTask(
+                    fixture = fixture,
+                    family = CardFamily.RECOGNIZE_SENSE,
+                    cardId = Uuid.parse("00000000-0000-4000-8000-00000000000$index"),
+                    due = (start - 1.minutes + index.seconds).toEpochMilliseconds(),
+                ).id
+            }
+
+            val firstRound = env.reviewAllDueCards(Rating.AGAIN, expected = inserted.size)
+            assertEquals(inserted.toSet(), firstRound.toSet(), "Every due card is served once")
+            assertNotEquals(inserted, firstRound, "Cards due seconds apart must not be served in due order")
+
+            env.clock.advance(2.hours)
+            val secondRound = env.reviewAllDueCards(Rating.AGAIN, expected = inserted.size)
+            assertEquals(inserted.toSet(), secondRound.toSet(), "Every card comes back after its delay")
+            assertNotEquals(firstRound, secondRound, "Cards rated alike must not come back in the same order")
+        }
+    }
+
+    private suspend fun Env.reviewAllDueCards(rating: Rating, expected: Int): List<Uuid> = buildList {
+        while (true) {
+            val card = session.nextCard("en", start, emptySet())
+                .first { it == null || it.loadState() != SessionCardLoadState.LOADING }
+                ?: break
+            assertTrue(size < expected, "Card ${card.card.id} served after all $expected due cards were reviewed")
+            add(card.card.id)
+            session.submitReview(
+                card,
+                session.previewRatings(card).first { it.rating == rating },
+                durationMs = 1.seconds.inWholeMilliseconds,
+            )
+            clock.advance(5.seconds)
+        }
+    }
+
+    @Test
     fun intake_respects_task_budget() = runBlocking {
         val config = FsrsDefaults.config().copy(dailyNewTaskFamilyBudget = 1)
         withEnv(includeTranslation = true, config = config) { env ->
@@ -810,7 +851,11 @@ class LearningE2ETest : BaseTest() {
             val siblings = env.app.favoritesQueries.selectCardsByFavorite(fixture.senseId, "en").executeAsList()
                 .filter { it.id != card.card.id }
             assertEquals(2, siblings.size)
-            assertTrue(siblings.all { it.available_after == null })
+            assertTrue(
+                siblings.all { it.available_after == null },
+                "Again on ${card.card.family} must not delay siblings: " +
+                    siblings.joinToString { "${it.family}=${it.available_after}" },
+            )
         }
     }
 
@@ -1724,8 +1769,12 @@ class LearningE2ETest : BaseTest() {
     private suspend fun withEnv(
         includeTranslation: Boolean,
         config: FsrsConfig = FsrsDefaults.config(),
+        // Replaces the value in [config]: off unless a test is about serving order, so
+        // equal-priority cards keep their due order.
+        selectionJitter: Double = 0.0,
         block: suspend (Env) -> Unit,
     ) {
+        val envConfig = config.copy(selectionJitter = selectionJitter)
         val platform = testPlatformDbSupport()
         val app = openApp(platform)
         val localDbManager = LocalDbManager(platform)
@@ -1760,15 +1809,15 @@ class LearningE2ETest : BaseTest() {
         val clock = MutableClock(start)
         try {
             val scheduler = FsrsScheduler(
-                config.requestRetention,
-                config.weights,
-                config.maximumInterval,
-                enableFuzz = config.enableFuzz,
+                envConfig.requestRetention,
+                envConfig.weights,
+                envConfig.maximumInterval,
+                enableFuzz = envConfig.enableFuzz,
             )
             val intake = IntakeService(
                 learning = app.database.favoritesQueries,
                 dictionary = dictionaryRepository,
-                config = config,
+                config = envConfig,
                 clock = clock,
             )
             val session = SessionService(
@@ -1776,7 +1825,7 @@ class LearningE2ETest : BaseTest() {
                 wordFetchManager = wordFetchManager,
                 scheduler = scheduler,
                 examplePicker = ExamplePicker(app.database.favoritesQueries),
-                config = config,
+                config = envConfig,
                 clock = clock,
                 translationTargets = dictionaryRepository::defaultTranslationTargets,
             )
