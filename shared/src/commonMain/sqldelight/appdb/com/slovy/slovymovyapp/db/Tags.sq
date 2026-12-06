@@ -1,0 +1,98 @@
+import kotlin.uuid.Uuid;
+
+-- User tags on saved meanings ("My words"). A tag belongs to one learning language; a saved
+-- meaning carries any number of them. `name_key` is the name as it is compared for uniqueness
+-- (see Tag.nameKey): SQLite's NOCASE folds ASCII only, so the folding is done in Kotlin.
+CREATE TABLE tag (
+  id BLOB AS Uuid NOT NULL PRIMARY KEY,
+  lang_code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE UNIQUE INDEX idx_tag_lang_name_key
+ON tag(lang_code, name_key);
+
+-- `sense_id` has the card table's BLOB form, not the favorites table's TEXT form, so the
+-- session and due-count queries can restrict cards to a tag without converting each row.
+-- Rows exist only for saved meanings: un-saving a meaning deletes its rows.
+CREATE TABLE sense_tag (
+  tag_id BLOB AS Uuid NOT NULL,
+  sense_id BLOB AS Uuid NOT NULL,
+  PRIMARY KEY (tag_id, sense_id)
+);
+
+CREATE INDEX idx_sense_tag_sense
+ON sense_tag(sense_id);
+
+-- Tag queries.
+
+selectTagsByLang:
+SELECT
+  id,
+  lang_code,
+  name,
+  (SELECT COUNT(*) FROM sense_tag WHERE sense_tag.tag_id = tag.id) AS sense_count
+FROM tag
+WHERE lang_code = ?
+ORDER BY position ASC, created_at ASC;
+
+selectTagById:
+SELECT id, lang_code, name FROM tag WHERE id = ?;
+
+selectTagByNameKey:
+SELECT id, lang_code, name FROM tag WHERE lang_code = ? AND name_key = ?;
+
+selectLastTagPosition:
+SELECT COALESCE(MAX(position), -1) FROM tag WHERE lang_code = ?;
+
+insertTag:
+INSERT INTO tag(id, lang_code, name, name_key, position, created_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateTagName:
+UPDATE tag SET name = ?, name_key = ? WHERE id = ?;
+
+updateTagPosition:
+UPDATE tag SET position = ? WHERE id = ?;
+
+deleteTag:
+DELETE FROM tag WHERE id = ?;
+
+-- Link queries.
+
+insertSenseTag:
+INSERT OR IGNORE INTO sense_tag(tag_id, sense_id) VALUES (?, ?);
+
+deleteSenseTag:
+DELETE FROM sense_tag WHERE tag_id = ? AND sense_id = ?;
+
+deleteSenseTagsByTag:
+DELETE FROM sense_tag WHERE tag_id = ?;
+
+deleteSenseTagsBySenseAndLang:
+DELETE FROM sense_tag
+WHERE sense_id = ?
+  AND tag_id IN (SELECT id FROM tag WHERE lang_code = ?);
+
+deleteAllSenseTags:
+DELETE FROM sense_tag;
+
+selectSenseTagsByLang:
+SELECT sense_tag.sense_id, sense_tag.tag_id
+FROM sense_tag
+JOIN tag ON tag.id = sense_tag.tag_id
+WHERE tag.lang_code = ?
+ORDER BY tag.position ASC, tag.created_at ASC;
+
+selectTagIdsBySenseAndLang:
+SELECT sense_tag.tag_id
+FROM sense_tag
+JOIN tag ON tag.id = sense_tag.tag_id
+WHERE sense_tag.sense_id = ? AND tag.lang_code = ?
+ORDER BY tag.position ASC, tag.created_at ASC;
+
+selectSenseIdsByTag:
+SELECT sense_id FROM sense_tag WHERE tag_id = ?;

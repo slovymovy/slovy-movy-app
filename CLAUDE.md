@@ -263,9 +263,11 @@ Platform services use expect/actual or injectable interfaces:
 
 All schemas are in `shared/src/commonMain/sqldelight`:
 
-- `appdb`: writable `app.db`. `Settings.sq`, `Favorites.sq`, and `WordLists.sq` define settings, favorites/cards/review
-  logs, and the curated-list cache. Repository entry points are `SettingsRepository`, `FavoritesRepository`, and
-  `WordListsRepository`.
+- `appdb`: writable `app.db`. `Settings.sq`, `Favorites.sq`, `WordLists.sq`, and `Tags.sq` define settings,
+  favorites/cards/review logs, the curated-list cache, and user tags. Repository entry points are
+  `SettingsRepository`, `FavoritesRepository`, `WordListsRepository`, and `TagsRepository`. Tags are per learning
+  language; `sense_tag` links exist only for saved meanings, so every path that deletes a favorite deletes its links,
+  and `sense_tag.sense_id` is a BLOB like `card.sense_id` (the favorites table keeps the TEXT form).
 - `dictionarydb`: lemma/POS/sense/form tables and `lemma_pos_sense_hint` routing.
 - `translationdb`: per-sense translations.
 
@@ -300,7 +302,7 @@ a direct driver; direct opens are reserved for manager internals and controlled 
 
 Migrations are named `<version>.sqm`, where `N.sqm` upgrades schema N to N+1. Current verification snapshots are:
 
-- app DB: `1.db` through `9.db`, with migrations `1.sqm` through `8.sqm`;
+- app DB: `1.db` through `10.db`, with migrations `1.sqm` through `9.sqm`;
 - dictionary DB: `1.db` through `5.db`, with migrations `1.sqm` through `4.sqm`;
 - translation DB: `1.db` through `2.db`, with migration `1.sqm`.
 

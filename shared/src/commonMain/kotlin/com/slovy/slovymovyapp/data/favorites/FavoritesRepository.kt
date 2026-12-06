@@ -125,6 +125,10 @@ class FavoritesRepository(private val db: AppDatabase) {
                         sense_id = senseId,
                         lang_code = language.code,
                     )
+                    db.tagsQueries.deleteSenseTagsBySenseAndLang(
+                        sense_id = Uuid.parse(senseId),
+                        lang_code = language.code,
+                    )
                 }
             }
         }
@@ -140,6 +144,13 @@ class FavoritesRepository(private val db: AppDatabase) {
                 sense_id = snapshot.senseId,
                 lang_code = snapshot.language.code,
             ).executeAsOneOrNull()
+            // The tags come back even when the meaning was saved again meanwhile: undo returns what
+            // the removal took. A tag deleted since the removal stays deleted.
+            snapshot.tagIds.forEach { tagId ->
+                if (db.tagsQueries.selectTagById(tagId).executeAsOneOrNull() != null) {
+                    db.tagsQueries.insertSenseTag(tag_id = tagId, sense_id = senseUuid)
+                }
+            }
             if (existing != null) return@transaction
             val hasLearningCards = db.favoritesQueries.countCardsByFavorite(
                 sense_id = senseUuid,
@@ -183,12 +194,21 @@ class FavoritesRepository(private val db: AppDatabase) {
                     sense_id = senseId,
                     lang_code = language.code,
                 )
+                val tagIds = db.tagsQueries.selectTagIdsBySenseAndLang(
+                    sense_id = senseUuid,
+                    lang_code = language.code,
+                ).executeAsList()
+                db.tagsQueries.deleteSenseTagsBySenseAndLang(
+                    sense_id = senseUuid,
+                    lang_code = language.code,
+                )
                 RemovedFavoriteSnapshot(
                     senseId = senseId,
                     language = language,
                     lemma = favorite.lemma,
                     createdAt = favorite.created_at,
                     cards = cards,
+                    tagIds = tagIds,
                 )
             }.also { snapshot ->
                 if (snapshot != null) invalidateDistinctLemmaCache(language)
@@ -441,6 +461,7 @@ class FavoritesRepository(private val db: AppDatabase) {
         db.favoritesQueries.transaction {
             db.favoritesQueries.suspendAllCards()
             db.favoritesQueries.deleteAll()
+            db.tagsQueries.deleteAllSenseTags()
         }
         distinctLemmaCacheMutex.withLock {
             distinctLemmasByLangCache.clear()

@@ -16,6 +16,8 @@ data class RemovedFavoriteSnapshot(
     val lemma: String,
     val createdAt: Long,
     val cards: List<CardScheduleSnapshot>,
+    /** The tags the favorite carried, so an undo puts them back. */
+    val tagIds: List<Uuid>,
 )
 
 // Replays per-card (suspended, available_after) values captured before a destructive
