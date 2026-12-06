@@ -137,6 +137,8 @@ fun Application.module() {
                     )
                 } catch (_: GHFileNotFoundException) {
                     call.respond(HttpStatusCode.NotFound, "Lists for language '$lang' not found")
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     call.application.environment.log.error("Failed to fetch lists version for $lang: ${e.message}", e)
                     call.respond(HttpStatusCode.InternalServerError, "Failed to fetch lists version: ${e.message}")
@@ -162,6 +164,8 @@ fun Application.module() {
                     )
                 } catch (_: GHFileNotFoundException) {
                     call.respond(HttpStatusCode.NotFound, "Lists for language '$lang' not found")
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     call.application.environment.log.error("Failed to fetch lists for $lang: ${e.message}", e)
                     call.respond(HttpStatusCode.InternalServerError, "Failed to fetch lists: ${e.message}")
@@ -188,6 +192,8 @@ fun Application.module() {
                 call.respondText(content, ContentType.Application.Json)
             } catch (_: GHFileNotFoundException) {
                 call.respond(HttpStatusCode.NotFound, "Word '$word' not found for language '$lang'")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 call.respond(HttpStatusCode.InternalServerError, "Failed to fetch content: ${e.message}")
             }
@@ -197,8 +203,9 @@ fun Application.module() {
             val lang = call.parameters["lang"]
             val word = call.parameters["word"]
             val push = call.parameters["push"]
-            // Any value turns the fast modes off for this request, for callers that are in no hurry.
-            val allowFast = call.request.queryParameters["nofast"].isNullOrBlank()
+            // Its presence turns the fast modes off for this request, for callers that are in no hurry;
+            // the value is not read, so a bare `?nofast` works too.
+            val allowFast = "nofast" !in call.request.queryParameters
             val translationsParam = call.request.queryParameters["translations"]
 
             if (lang.isNullOrBlank() || word.isNullOrBlank()) {
@@ -297,6 +304,8 @@ fun Application.module() {
             } catch (e: GHFileNotFoundException) {
                 call.application.environment.log.error("GitHub API error for $lang/$word: ${e.message}", e)
                 call.respond(HttpStatusCode.NotFound, "Word '$word' not found for language '$lang'")
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 call.application.environment.log.error("Failed to process $lang/$word: ${e.message}", e)
                 call.respond(HttpStatusCode.InternalServerError, "Failed to process word: ${e.message}")
@@ -436,6 +445,8 @@ fun Application.module() {
                     call.application.environment.log.error("GitHub API error for $lang/$word: ${e.message}", e)
                     call.respond(HttpStatusCode.InternalServerError, "GitHub API error: ${e.message}")
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 call.application.environment.log.error("Failed to update $lang/$word: ${e.message}", e)
                 call.respond(HttpStatusCode.InternalServerError, "Failed to update: ${e.message}")
@@ -491,6 +502,8 @@ private fun Route.feedbackSubmission(
                 FeedbackSubmissionRequest.serializer(),
                 call.receiveText()
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             call.respond(HttpStatusCode.BadRequest, "Invalid request body")
             return@post
@@ -509,6 +522,8 @@ private fun Route.feedbackSubmission(
                 contentType = ContentType.Application.Json,
                 status = HttpStatusCode.Created
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             val context = if (params.isEmpty()) "" else " for ${params.values.joinToString("/")}"
             call.application.environment.log.error(

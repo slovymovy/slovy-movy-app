@@ -33,8 +33,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.InlineTextContent
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.Animatable
@@ -86,6 +89,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -128,10 +132,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.font.FontStyle
@@ -1630,9 +1631,32 @@ private fun TypedAnswerField(
 ) {
     val focusRequester = remember { FocusRequester() }
     var isFocused by remember { mutableStateOf(false) }
-    var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var textLayout by remember { mutableStateOf<(() -> TextLayoutResult?)?>(null) }
     LaunchedEffect(card.id) {
         focusRequester.requestFocus()
+    }
+    // The field edits its own state and reports every edit to the ViewModel, which stays the
+    // source of truth across recomposition and configuration changes. Text only flows back when
+    // the model rewrote it itself (a hint), which it marks by bumping modelRewrites; pushing every
+    // model value back would race with typing and drop letters.
+    val fieldState = remember(card.id) {
+        TextFieldState(initialText = card.input.value.text, initialSelection = card.input.value.selection)
+    }
+    val currentOnInputChange by rememberUpdatedState(onInputChange)
+    LaunchedEffect(fieldState) {
+        snapshotFlow { TextFieldValue(text = fieldState.text.toString(), selection = fieldState.selection) }
+            .collect { currentOnInputChange(it) }
+    }
+    var appliedRewrites by remember(card.id) { mutableStateOf(card.input.modelRewrites) }
+    LaunchedEffect(card.input.modelRewrites) {
+        if (card.input.modelRewrites != appliedRewrites) {
+            appliedRewrites = card.input.modelRewrites
+            val value = card.input.value
+            fieldState.edit {
+                replace(0, length, value.text)
+                selection = value.selection
+            }
+        }
     }
     val hintColor = MaterialTheme.colorScheme.primary
     val slotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
@@ -1699,15 +1723,14 @@ private fun TypedAnswerField(
                     )
                 }
                 BasicTextField(
-                    value = card.input.value,
-                    onValueChange = onInputChange,
+                    state = fieldState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
                         .onFocusChanged { isFocused = it.isFocused }
                         .drawBehind {
                             if (slots == 0) return@drawBehind
-                            val layout = textLayout ?: return@drawBehind
+                            val layout = textLayout?.invoke() ?: return@drawBehind
                             val textEnd = if (layout.lineCount == 0) 0f else layout.getLineRight(0)
                             val gap = TypedLengthSlotGap.toPx()
                             // Slots share whatever is left after the text, down to a sliver each.
@@ -1729,7 +1752,7 @@ private fun TypedAnswerField(
                             }
                         },
                     textStyle = fittedStyle,
-                    singleLine = true,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.None,
                         autoCorrectEnabled = false,
@@ -1737,11 +1760,11 @@ private fun TypedAnswerField(
                         imeAction = ImeAction.Go,
                         hintLocales = LocaleList(Locale(card.languageCode)),
                     ),
-                    keyboardActions = KeyboardActions(onGo = { if (card.canCheck) onCheck() }),
-                    visualTransformation = remember(card.input.hintedPositions, hintColor) {
+                    onKeyboardAction = { if (card.canCheck) onCheck() },
+                    outputTransformation = remember(card.input.hintedPositions, hintColor) {
                         HintedLettersTransformation(card.input.hintedPositions, hintColor)
                     },
-                    onTextLayout = { textLayout = it },
+                    onTextLayout = { getResult -> textLayout = getResult },
                     cursorBrush = SolidColor(hintColor),
                 )
             }
@@ -1763,19 +1786,15 @@ private fun TypedAnswerField(
     }
 }
 
-/** Colours the letters a hint revealed; the text itself is untouched, so offsets map one to one. */
+/** Colours the letters a hint revealed; the text itself is untouched. */
 private class HintedLettersTransformation(
     private val hintedPositions: Set<Int>,
     private val color: Color,
-) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        val styled = buildAnnotatedString {
-            append(text)
-            hintedPositions
-                .filter { it < text.length }
-                .forEach { addStyle(SpanStyle(color = color), it, it + 1) }
-        }
-        return TransformedText(styled, OffsetMapping.Identity)
+) : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        hintedPositions
+            .filter { it < length }
+            .forEach { addStyle(SpanStyle(color = color), it, it + 1) }
     }
 }
 

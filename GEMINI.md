@@ -474,8 +474,8 @@ Gemini `serviceTier: priority`. `ULTRAFAST` is OpenAI `service_tier: ultrafast`,
 is capped by `ModelInfo.fastModeFor` to the model's `maxFastMode`, so asking for more than a model has is safe:
 Anthropic answers 400 for Sonnet, Haiku and Fable 5.1, and OpenAI serves GPT-5.x `fast` as `priority` and the nano
 models as `default`. The mode never changes the answer, so it is passed next to the provider parameters rather than
-inside them and stays out of the cache keys. `GET /word` takes a `nofast` query parameter; any value switches every
-attempt of that request to `FastMode.OFF`.
+inside them and stays out of the cache keys. `GET /word` takes a `nofast` query parameter; its presence, with or
+without a value, switches every attempt of that request to `FastMode.OFF`.
 
 Provider-specific translations of `AIParameters`:
 
