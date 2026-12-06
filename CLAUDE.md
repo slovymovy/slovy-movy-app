@@ -42,7 +42,7 @@ A target is normally translated from every learning language; one generated for 
 - On Unix, run the checked-in wrapper as `./gradlew`.
 - In native Windows terminals use `gradlew.bat` (`./gradlew.bat` from Git Bash). From WSL when using the Windows
   toolchain, use `cmd.exe /c gradlew.bat`.
-- Android SDK levels are compile 37, target 36, and min 24. JVM bytecode for Android/shared targets is 11.
+- Android SDK levels are compile 37.1 (Compose 1.13 requires the minor level), target 36, and min 24. JVM bytecode for Android/shared targets is 11.
 - iOS targets are enabled only on macOS. Skipped/disabled iOS-target messages elsewhere are expected.
 
 Common development commands:
@@ -466,6 +466,16 @@ JSON Schema that OpenAI strict mode and Anthropic structured outputs both take, 
 Keep `SchemaConverter.toPlainMap` order-preserving: structured outputs generate fields in schema order, so a reordered
 `properties` map makes a model write examples before the definition they illustrate and answer with hollow but
 schema-valid cards. `SchemaConverterTest` pins that order.
+
+`AiAttempt.fast` is the fastest serving the chain pays for, a `FastMode`: the same model and answer, served faster at
+a premium price. `FAST` becomes Anthropic `speed: fast` (beta `fast-mode-2026-02-01`), OpenAI `service_tier: fast` and
+Gemini `serviceTier: priority`. `ULTRAFAST` is OpenAI `service_tier: ultrafast`, which only the Responses API takes, so
+`OpenAI.openAICompletion` switches from Chat Completions to it for that mode; the Responses API has no `seed`. A request
+is capped by `ModelInfo.fastModeFor` to the model's `maxFastMode`, so asking for more than a model has is safe:
+Anthropic answers 400 for Sonnet, Haiku and Fable 5.1, and OpenAI serves GPT-5.x `fast` as `priority` and the nano
+models as `default`. The mode never changes the answer, so it is passed next to the provider parameters rather than
+inside them and stays out of the cache keys. `GET /word` takes a `nofast` query parameter; its presence, with or
+without a value, switches every attempt of that request to `FastMode.OFF`.
 
 Provider-specific translations of `AIParameters`:
 

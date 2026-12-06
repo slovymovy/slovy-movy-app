@@ -114,7 +114,7 @@ class RowBuilder {
             requiredTags = tags.associate { it.key to it.value },
             preferredTags = supporting.associate { it.key to it.value },
             forbiddenTags = forbidden.groupBy({ it.key }, { it.value })
-                .mapValues { (_, values) -> values.toSet() },
+                .mapValues { [_, values] -> values.toSet() },
             rowspan = rowspan,
             colspan = colspan,
             allowedSources = allowedSources

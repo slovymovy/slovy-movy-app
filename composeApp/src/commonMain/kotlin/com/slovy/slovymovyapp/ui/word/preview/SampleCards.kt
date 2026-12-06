@@ -12,7 +12,7 @@ private fun resolvedEnNounFormsView(
     lemma: String,
     vararg taggedForms: Pair<List<String>, String>
 ): FormsSchemeView {
-    val forms = taggedForms.map { (tags, form) -> SchemeInputForm(tags = tags, form = form, FormSource.NATIVE) }
+    val forms = taggedForms.map { [tags, form] -> SchemeInputForm(tags = tags, form = form, FormSource.NATIVE) }
     val scheme = EnConjugationScheme.EN_NOUN
     val view = scheme.views.first()
     return FormsSchemeView(view, resolveSchemeView(forms, view, scheme.tagResolver, lemma))

@@ -92,7 +92,7 @@ class WordListsRepository(private val db: AppDatabase) {
                             list.subtitle[locale],
                         )
                     }
-                    list.labels.forEach { (locale, labels) ->
+                    list.labels.forEach { [locale, labels] ->
                         labels.forEachIndexed { labelIndex, label ->
                             queries.insertLabel(language.code, list.id, locale, labelIndex.toLong(), label)
                         }

@@ -8,6 +8,17 @@ enum class Verbosity {
 }
 
 /**
+ * How fast a provider is asked to serve a model: the same model and the same answer, at a higher
+ * speed and a premium price. Ordered slowest first, so a request is capped with `minOf`.
+ *
+ * - [FAST]: Anthropic `speed: fast`, OpenAI `service_tier: fast`, Gemini `serviceTier: priority`.
+ * - [ULTRAFAST]: OpenAI `service_tier: ultrafast`, which only the Responses API takes.
+ */
+enum class FastMode {
+    OFF, FAST, ULTRAFAST
+}
+
+/**
  * Unified parameters for AI providers.
  * Maps between different AI provider parameter formats.
  */
@@ -22,7 +33,13 @@ data class AIParameters(
     val systemPrompt: String,
     val maxOutputTokens: Int = 32768,
     val topP: Float = 1.0f,
-    val verbosity: Verbosity? // Supported on GPT-5 series now only
+    val verbosity: Verbosity?, // Supported on GPT-5 series now only
+    /**
+     * The fastest serving to ask for. A model is served at most at its [ModelInfo.maxFastMode], so
+     * asking for more than it has is safe; the answer is the same either way, so this is not part
+     * of a cache key.
+     */
+    val fast: FastMode = FastMode.OFF
 )
 
 enum class AIProviderType {
@@ -149,4 +166,9 @@ data class ModelInfo(
      * tool offering them has nothing to send.
      */
     @SerialName("support_sampling") val supportsSampling: Boolean = true,
-)
+    /** The fastest serving the provider offers for this model, see [AIParameters.fast]. */
+    @SerialName("max_fast_mode") val maxFastMode: FastMode = FastMode.OFF,
+) {
+    /** What a request for [requested] is actually served at: never faster than the model can go. */
+    fun fastModeFor(requested: FastMode): FastMode = minOf(requested, maxFastMode)
+}

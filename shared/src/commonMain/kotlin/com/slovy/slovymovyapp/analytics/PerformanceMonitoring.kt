@@ -90,7 +90,7 @@ inline fun <T> PerformanceTrace.useWithResult(
 }
 
 fun PerformanceTrace.putAttributes(attributes: Map<String, Any?>) {
-    attributes.forEach { (name, value) ->
+    attributes.forEach { [name, value] ->
         if (value != null) putAttribute(name, value.toString().take(MAX_FIREBASE_ATTRIBUTE_LENGTH))
     }
 }

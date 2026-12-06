@@ -6,14 +6,21 @@ import com.openai.client.OpenAIClient
 import com.openai.client.okhttp.OpenAIOkHttpClient
 import com.openai.core.JsonValue
 import com.openai.models.ChatModel
+import com.openai.models.Reasoning
 import com.openai.models.ReasoningEffort
 import com.openai.models.ResponseFormatJsonSchema
 import com.openai.models.ResponseFormatJsonSchema.JsonSchema
 import com.openai.models.chat.completions.ChatCompletionCreateParams
+import com.openai.models.chat.completions.ChatCompletionCreateParams.ServiceTier
 import com.openai.models.chat.completions.ChatCompletionCreateParams.Verbosity
 import com.openai.models.chat.completions.ChatCompletionMessageParam
 import com.openai.models.chat.completions.ChatCompletionSystemMessageParam
 import com.openai.models.chat.completions.ChatCompletionUserMessageParam
+import com.openai.models.responses.EasyInputMessage
+import com.openai.models.responses.ResponseCreateParams
+import com.openai.models.responses.ResponseFormatTextJsonSchemaConfig
+import com.openai.models.responses.ResponseInputItem
+import com.openai.models.responses.ResponseTextConfig
 import com.slovy.slovymovyapp.server.ServerJson
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.*
@@ -55,17 +62,31 @@ object OpenAI {
 
         return JsonSchema.Schema.builder()
             .apply {
-                schemaMap.forEach { key, value ->
+                schemaMap.forEach { (key, value) ->
                     putAdditionalProperty(key, JsonValue.from(value))
                 }
             }
             .build()
     }
 
+    /**
+     * One structured-output completion at the [fast] serving the caller already capped to the model.
+     *
+     * Chat Completions takes `service_tier: fast` but not `ultrafast`, so an ultrafast request goes
+     * through the Responses API instead.
+     *
+     * `seed` is deprecated by OpenAI but still accepted here, so it keeps being sent.
+     */
+    @Suppress("DEPRECATION")
     fun openAICompletion(
         client: OpenAIClient,
-        parameters: OpenAIParameters
+        parameters: OpenAIParameters,
+        fast: FastMode
     ): String {
+        if (fast == FastMode.ULTRAFAST) {
+            return openAIResponsesCompletion(client, parameters)
+        }
+
         val messages = mutableListOf<ChatCompletionMessageParam>()
 
         // Add system message
@@ -122,12 +143,91 @@ object OpenAI {
             requestBuilder.verbosity(Verbosity.of(parameters.verbosity.name.lowercase()))
         }
 
+        if (fast == FastMode.FAST) {
+            requestBuilder.serviceTier(ServiceTier.FAST)
+        }
+
         val response = client.chat().completions().create(requestBuilder.build())
 
         val content = response.choices().firstOrNull()?.message()?.content()
         require(content != null) { "No response content received from OpenAI" }
 
         return content.get()
+    }
+
+    /**
+     * The ultrafast completion, through the Responses API. It mirrors [openAICompletion] except for
+     * `seed`, which the Responses API does not have.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun openAIResponsesCompletion(
+        client: OpenAIClient,
+        parameters: OpenAIParameters
+    ): String {
+        val schema = ResponseFormatTextJsonSchemaConfig.Schema.builder()
+            .apply {
+                (SchemaConverter.toPlainMap(parameters.schema) as Map<String, Any>).forEach { (key, value) ->
+                    putAdditionalProperty(key, JsonValue.from(value))
+                }
+            }
+            .build()
+
+        val textBuilder = ResponseTextConfig.builder()
+            .format(
+                ResponseFormatTextJsonSchemaConfig.builder()
+                    .name("output-format")
+                    .schema(schema)
+                    .strict(true)
+                    .build()
+            )
+        if (parameters.verbosity != null) {
+            textBuilder.verbosity(ResponseTextConfig.Verbosity.of(parameters.verbosity.name.lowercase()))
+        }
+
+        val requestBuilder = ResponseCreateParams.builder()
+            .model(parameters.model)
+            .instructions(parameters.systemPrompt)
+            .inputOfResponse(
+                parameters.parts.map { part ->
+                    ResponseInputItem.ofEasyInputMessage(
+                        EasyInputMessage.builder()
+                            .role(EasyInputMessage.Role.USER)
+                            .content(part)
+                            .build()
+                    )
+                }
+            )
+            .maxOutputTokens(parameters.maxOutputTokens.toLong())
+            .text(textBuilder.build())
+            .serviceTier(ResponseCreateParams.ServiceTier.ULTRAFAST)
+
+        if (parameters.reasoningEffort != null) {
+            requestBuilder.reasoning(
+                Reasoning.builder()
+                    .effort(ReasoningEffort.of(parameters.reasoningEffort.name.lowercase()))
+                    .build()
+            )
+        }
+        if (parameters.temperature != null) {
+            requestBuilder.temperature(parameters.temperature.toDouble())
+        }
+        // 1 is the API default, and some models reject the parameter here even at that value.
+        if (parameters.topP != null && parameters.topP != 1f) {
+            requestBuilder.topP(parameters.topP.toDouble())
+        }
+
+        val response = client.responses().create(requestBuilder.build())
+
+        val content = response.output()
+            .flatMap { item -> item.message().map { it.content() }.orElse(emptyList()) }
+            .mapNotNull { it.outputText().orElse(null)?.text() }
+            .joinToString("")
+        require(content.isNotBlank()) {
+            "No response content received from OpenAI" +
+                    " (status=${response.status().orElse(null)}," +
+                    " incomplete=${response.incompleteDetails().flatMap { it.reason() }.orElse(null)})"
+        }
+        return content
     }
 }
 
@@ -167,7 +267,7 @@ class OpenAIProvider : AIProvider {
         }
 
         val response = retryStrategy.execute {
-            OpenAI.openAICompletion(client, openAIParams)
+            OpenAI.openAICompletion(client, openAIParams, fast = model.fastModeFor(parameters.fast))
         }
 
         // Cache the response
@@ -179,44 +279,13 @@ class OpenAIProvider : AIProvider {
     override fun getAvailableModels(): List<ModelInfo> {
         return listOf(
             ModelInfo(
-                ChatModel.O3.asString(),
-                "OpenAI o3",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = false,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            ),
-            ModelInfo(
-                ChatModel.O4_MINI.asString(),
-                "OpenAI o4-mini",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = false,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            ),
-            ModelInfo(
-                ChatModel.GPT_4_1.asString(),
-                "OpenAI 4.1",
-                AIProviderType.OPENAI,
-                supportsTemperature = true,
-                supportsVerbosity = false,
-                reasoningType = ReasoningType.NO
-            ),
-            ModelInfo(
-                ChatModel.GPT_4O.asString(),
-                "OpenAI 4o",
-                AIProviderType.OPENAI,
-                supportsTemperature = true,
-                supportsVerbosity = false,
-                reasoningType = ReasoningType.NO
-            ),
-            ModelInfo(
                 ChatModel.GPT_5_2.asString(),
                 "OpenAI gpt-5.2",
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_5_4.asString(),
@@ -224,7 +293,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_5_4_MINI.asString(),
@@ -232,15 +302,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            ),
-            ModelInfo(
-                ChatModel.GPT_5_4_NANO.asString(),
-                "OpenAI gpt-5.4-nano",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_5_5.asString(),
@@ -248,7 +311,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_5_6_LUNA.asString(),
@@ -256,7 +320,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_5_6_SOL.asString(),
@@ -264,7 +329,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_5_6_TERRA.asString(),
@@ -272,7 +338,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
 
             ),
             ModelInfo(
@@ -281,7 +348,35 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.ULTRAFAST
+            ),
+            ModelInfo(
+                ChatModel.GPT_6_1_TERRA.asString(),
+                "OpenAI gpt-6.1 terra",
+                AIProviderType.OPENAI,
+                supportsTemperature = false,
+                supportsVerbosity = true,
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
+            ),
+            ModelInfo(
+                ChatModel.GPT_6_2_SOL.asString(),
+                "OpenAI gpt-6.2 sol",
+                AIProviderType.OPENAI,
+                supportsTemperature = false,
+                supportsVerbosity = true,
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.ULTRAFAST
+            ),
+            ModelInfo(
+                ChatModel.GPT_6_2_ASTRA.asString(),
+                "OpenAI gpt-6.2 astra",
+                AIProviderType.OPENAI,
+                supportsTemperature = false,
+                supportsVerbosity = true,
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.ULTRAFAST
             ),
             ModelInfo(
                 ChatModel.GPT_6_SOL.asString(),
@@ -289,7 +384,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_6_LUNA.asString(),
@@ -297,7 +393,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 ChatModel.GPT_6_ASTRA.asString(),
@@ -305,48 +402,9 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                maxFastMode = FastMode.ULTRAFAST
             ),
-            ModelInfo(
-                ChatModel.GPT_5_1.asString(),
-                "OpenAI gpt-5.1",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            ),
-            ModelInfo(
-                ChatModel.GPT_5_1_MINI.asString(),
-                "OpenAI gpt-5.1-mini",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            ),
-            ModelInfo(
-                ChatModel.GPT_5.asString(),
-                "OpenAI gpt-5",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            ),
-            ModelInfo(
-                ChatModel.GPT_5_MINI.asString(),
-                "OpenAI gpt-5-mini",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            ),
-            ModelInfo(
-                ChatModel.GPT_5_NANO.asString(),
-                "OpenAI gpt-5-nano",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
-            )
         )
     }
 

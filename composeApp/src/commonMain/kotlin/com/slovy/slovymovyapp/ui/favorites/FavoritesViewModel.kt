@@ -197,7 +197,7 @@ class FavoritesViewModel(
     }
 
     fun updateReviewDueCounts(updatedDueCountByLanguage: Map<Language, Int>) {
-        val updatedReviewStateByLanguage = updatedDueCountByLanguage.mapValues { (language, dueCount) ->
+        val updatedReviewStateByLanguage = updatedDueCountByLanguage.mapValues { [language, dueCount] ->
             reviewStateByLanguage[language]?.copy(dueCount = dueCount)
                 ?: FavoriteLanguageReviewUiState(dueCount = dueCount)
         }

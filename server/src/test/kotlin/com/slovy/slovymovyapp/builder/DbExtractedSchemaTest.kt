@@ -23,7 +23,7 @@ class DbExtractedSchemaTest {
         files.forEach { file ->
             try {
                 val content = file.readText()
-                json.decodeFromString<ExtractedWordData>(content)
+                val _ = json.decodeFromString<ExtractedWordData>(content)
             } catch (t: Throwable) {
                 fail("Failed to parse: ${file.path} -> ${t::class.simpleName}: ${t.message}")
             }

@@ -215,7 +215,7 @@ class GermanFormRulesTest {
             entry("jeglicher", "det") to form("ein jeglicher", "indefinite", "with-article"),
             entry("in", "prep") to form("worin", "error-unrecognized-form"),
             entry("jeder", "pron") to form("Im adjektivischen Gebrauch ist im Genitiv auch die Form jeden möglich.", "variant"),
-        ).forEach { (e, f) ->
+        ).forEach { [e, f] ->
             assertNull(GermanFormRules.select(e, f), "'${f.form}' ${f.tags} does not belong to ${e.word} (${e.pos})")
         }
     }
@@ -230,7 +230,7 @@ class GermanFormRulesTest {
             entry("Spindoktor", "noun") to form("Spindoktorin", "feminine"),
             // the strong declension of a participle is often recorded only under its verb
             entry("entlassen", "verb") to form("entlassener", "masculine", "nominative", "positive", "singular", "strong"),
-        ).forEach { (e, f) ->
+        ).forEach { [e, f] ->
             assertSame(f, GermanFormRules.select(e, f), "'${f.form}' ${f.tags} of ${e.word} (${e.pos}) is kept")
         }
     }
@@ -243,7 +243,7 @@ class GermanFormRulesTest {
             entry("Haus", "noun") to form("H.", "abbreviation"),
             entry("Erbium", "noun") to form("Er", "symbol"),
             entry("kaufen", "verb") to form("kfn.", "abbreviation"),
-        ).forEach { (e, f) ->
+        ).forEach { [e, f] ->
             assertNull(GermanFormRules.select(e, f), "'${f.form}' of ${e.word} is an abbreviation or symbol, not a form")
         }
         val variant = form("Aa", "variant")

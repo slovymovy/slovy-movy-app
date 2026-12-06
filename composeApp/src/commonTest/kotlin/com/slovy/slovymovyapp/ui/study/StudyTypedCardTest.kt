@@ -44,11 +44,13 @@ class StudyTypedCardTest {
         assertEquals(TextRange(2), hinted.input.value.selection, "The caret follows the revealed letter")
         assertEquals(setOf(0, 1), hinted.input.hintedPositions)
         assertEquals(2, hinted.input.hintsUsed)
+        assertEquals(2, hinted.input.modelRewrites, "Each hint rewrites the text, so the field re-reads it")
         assertFalse(hinted.canCheck, "Hint letters alone do not enable Check")
 
         val typing = hinted.withInput(typed("gezel"))
         assertTrue(typing.canCheck)
         assertEquals(setOf(0, 1), typing.input.hintedPositions, "Hints survive typing after them")
+        assertEquals(2, typing.input.modelRewrites, "Typing is the learner's edit, not a rewrite")
         assertEquals(3, typing.remainingSlots, "gezel leaves three of eight letters")
     }
 

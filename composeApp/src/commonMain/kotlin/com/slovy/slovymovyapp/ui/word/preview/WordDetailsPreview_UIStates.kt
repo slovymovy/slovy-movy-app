@@ -68,7 +68,7 @@ private fun WordDetailScreenPreviewPartiallyExpanded(
                     senseState.copy(
                         expanded = senseIndex == 0, // Only first sense expanded
                         examplesExpanded = senseIndex == 0 && entryIndex == 0, // Only first sense of first entry has examples expanded
-                        languageExpanded = senseState.languageExpanded.mapValues { (lang, _) ->
+                        languageExpanded = senseState.languageExpanded.mapValues { [lang, _] ->
                             lang == Language.RUSSIAN && senseIndex == 0 // Only Russian expanded for first sense
                         }
                     )

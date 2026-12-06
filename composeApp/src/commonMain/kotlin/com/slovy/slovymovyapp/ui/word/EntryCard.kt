@@ -642,7 +642,7 @@ internal fun EntryCard(
 internal fun computeAmbiguousTranslations(senses: List<LanguageCardResponseSense>): Map<String, Set<String>> {
     val fingerprint = { sense: LanguageCardResponseSense ->
         sense.translations.entries
-            .flatMap { (lang, translations) -> translations.map { it.targetLangWord }.distinct().map { "$lang:$it" } }
+            .flatMap { [lang, translations] -> translations.map { it.targetLangWord }.distinct().map { "$lang:$it" } }
             .sorted()
             .joinToString(",")
     }

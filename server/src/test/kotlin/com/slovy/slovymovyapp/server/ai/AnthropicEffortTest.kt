@@ -21,14 +21,14 @@ class AnthropicEffortTest {
             20_000 to AnthropicEffort.XHIGH,
             20_001 to AnthropicEffort.MAX
         )
-        for ((budget, effort) in expected) {
+        for ([budget, effort] in expected) {
             assertEquals(effort, AnthropicEffort.forReasoningBudget(budget), "Budget $budget")
         }
     }
 
     @Test
     fun thinkingAllowance_growsWithEffort() {
-        AnthropicEffort.entries.zipWithNext { lower, higher ->
+        AnthropicEffort.entries.zipWithNext().forEach { [lower, higher] ->
             assertTrue(
                 higher.thinkingAllowance > lower.thinkingAllowance,
                 "${higher.name} should leave more thinking room than ${lower.name}"

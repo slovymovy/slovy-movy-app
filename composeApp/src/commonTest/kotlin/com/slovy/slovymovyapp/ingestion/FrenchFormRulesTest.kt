@@ -35,7 +35,7 @@ class FrenchFormRulesTest {
             form("qu’ils/elles parlent", "present", "subjunctive") to listOf("third-person", "plural"),
             form("nous parlions", "imperfect", "indicative") to listOf("first-person", "plural"),
             form("vous parlerez", "future", "indicative") to listOf("second-person", "plural"),
-        ).forEach { (f, person) ->
+        ).forEach { [f, person] ->
             val s = FrenchFormRules.select(parler, f)
             assertEquals(f.form.substringAfterLast(' '), s?.form, "'${f.form}'")
             assertEquals(f.tags + person, s?.tags?.toList(), "'${f.form}' gives its person")

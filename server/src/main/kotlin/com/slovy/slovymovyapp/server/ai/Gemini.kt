@@ -42,7 +42,8 @@ object Gemini {
 
     fun geminiCompletion(
         client: Client,
-        parameters: GeminiParameters
+        parameters: GeminiParameters,
+        fast: Boolean
     ): String {
         // Build the API call
         val contents = listOf(
@@ -54,15 +55,15 @@ object Gemini {
                 .build()
         )
 
-        var thinking = ThinkingConfig.builder()
-        if (parameters.thinkingBudget != null) {
-            thinking = thinking.thinkingBudget(parameters.thinkingBudget)
+        val thinking = if (parameters.thinkingBudget != null) {
+            ThinkingConfig.builder().thinkingBudget(parameters.thinkingBudget)
         } else if (parameters.thinkingLevel != null) {
-            thinking = thinking.thinkingLevel(parameters.thinkingLevel)
+            ThinkingConfig.builder().thinkingLevel(parameters.thinkingLevel)
         } else {
             throw IllegalArgumentException("Either thinkingBudget or thinkingLevel must be provided")
         }
         val config = GenerateContentConfig.builder()
+            .apply { if (fast) serviceTier(ServiceTier.Known.PRIORITY) }
             .temperature(parameters.temperature)
             .seed(parameters.seed)
             .maxOutputTokens(parameters.maxOutputTokens)
@@ -135,7 +136,7 @@ class GeminiProvider : AIProvider {
 
         val response = client.use { cl ->
             retryStrategy.execute {
-                Gemini.geminiCompletion(cl, geminiParams)
+                Gemini.geminiCompletion(cl, geminiParams, fast = model.fastModeFor(parameters.fast) != FastMode.OFF)
             }
         }
 
@@ -151,49 +152,78 @@ class GeminiProvider : AIProvider {
                 GEMINI_3_1_PRO_PREVIEW, "Gemini 3.1 Pro Preview", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 GEMINI_3_1_FLASH_LITE, "Gemini 3.1 Flash Light", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 GEMINI_3_5_FLASH_LITE, "Gemini 3.5 Flash Light", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 GEMINI_3_5_FLASH, "Gemini 3.5 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 GEMINI_3_6_FLASH, "Gemini 3.6 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 GEMINI_3_7_FLASH, "Gemini 3.7 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 GEMINI_3_8_FLASH, "Gemini 3.8 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 GEMINI_4_ARGON, "Gemini 4 Argon", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
+            ),
+            ModelInfo(
+                GEMINI_4_CARBON, "Gemini 4 Carbon", AIProviderType.GEMINI,
+                supportsTemperature = true,
+                supportsVerbosity = false,
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
+            ),
+            ModelInfo(
+                GEMINI_4_HYDROGEN, "Gemini 4 Hydrogen", AIProviderType.GEMINI,
+                supportsTemperature = true,
+                supportsVerbosity = false,
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
+            ),
+            ModelInfo(
+                GEMINI_4_NEON, "Gemini 4 Neon", AIProviderType.GEMINI,
+                supportsTemperature = true,
+                supportsVerbosity = false,
+                reasoningType = ReasoningType.TOKENS,
+                maxFastMode = FastMode.FAST
             ),
         )
     }
@@ -229,3 +259,6 @@ const val GEMINI_3_6_FLASH = "gemini-3.6-flash"
 const val GEMINI_3_7_FLASH = "gemini-3.7-flash"
 const val GEMINI_3_8_FLASH = "gemini-3.8-flash"
 const val GEMINI_4_ARGON = "gemini-4-argon"
+const val GEMINI_4_CARBON = "gemini-4-carbon"
+const val GEMINI_4_HYDROGEN = "gemini-4-hydrogen"
+const val GEMINI_4_NEON = "gemini-4-neon"

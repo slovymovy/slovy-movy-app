@@ -20,7 +20,11 @@ val testServerPort = 9090
 
 android {
     namespace = "com.slovy.slovymovyapp.androidApp"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     buildFeatures {
         buildConfig = true
@@ -74,10 +78,10 @@ android {
 
     sourceSets {
         getByName("debug") {
-            res.srcDirs("src/debug/res")
+            res.directories.add("src/debug/res")
         }
         getByName("minifiedTest") {
-            res.srcDirs("src/debug/res")
+            res.directories.add("src/debug/res")
         }
     }
 

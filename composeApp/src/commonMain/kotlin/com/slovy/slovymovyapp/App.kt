@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -61,7 +61,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 
 private fun FavoritesReviewState.toFavoriteLanguageReviewUiState(): Map<Language, FavoriteLanguageReviewUiState> =
-    reviewByLanguage.mapValues { (_, reviewState) ->
+    reviewByLanguage.mapValues { [_, reviewState] ->
         FavoriteLanguageReviewUiState(
             dueCount = reviewState.dueCount,
             activeCardCount = reviewState.activeCardCount,
@@ -217,7 +217,7 @@ fun App(
 
     // GA4 user properties: stable per-user dimensions usable as report breakdowns
     // across every event without adding params to each call site.
-    val uiLang = Locale.current.language
+    val uiLang = LocalLocale.current.language
     LaunchedEffect(Unit) {
         Analytics.setUserProperty("ui_lang", uiLang)
         Analytics.setUserProperty("data_version", DataDbManager.VERSION)

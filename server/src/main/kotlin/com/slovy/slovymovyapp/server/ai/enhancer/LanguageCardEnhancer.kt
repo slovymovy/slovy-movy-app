@@ -28,6 +28,7 @@ class LanguageCardEnhancer {
      * @param maxOutputTokens Maximum tokens in output (null = auto-calculate as 4x input tokens)
      * @param topP Top-p sampling parameter
      * @param verbosity Verbosity level for GPT-5 series
+     * @param fast The fastest serving to ask for; a model is served at most at its own maximum
      * @param cache AI cache implementation (defaults to NoOpAICache)
      * @param retryStrategy Retry strategy (defaults to NoRetryStrategy)
      */
@@ -42,6 +43,7 @@ class LanguageCardEnhancer {
         maxOutputTokens: Int? = null,
         topP: Float = 1.0f,
         verbosity: String? = null,
+        fast: FastMode = FastMode.OFF,
         cache: AICache = NoOpAICache,
         retryStrategy: RetryStrategy = NoRetryStrategy
     ): LanguageCardResponse {
@@ -49,8 +51,8 @@ class LanguageCardEnhancer {
         // placeholders a caller already substituted itself.
         val language = Language.fromCode(request.langCode)
         val processedSystemPrompt = systemPrompt
-            .replace("\$INPUT_NOTES", language.basePromptNotes)
-            .replace("\$LANG", language.englishName)
+            .replace($$"$INPUT_NOTES", language.basePromptNotes)
+            .replace($$"$LANG", language.englishName)
         val schema = buildSchema(request)
         val inputJson = Json.encodeToString(LanguageCardRequest.serializer(), request)
 
@@ -76,7 +78,8 @@ class LanguageCardEnhancer {
             systemPrompt = processedSystemPrompt,
             maxOutputTokens = effectiveMaxTokens,
             topP = topP,
-            verbosity = verbosity?.let { Verbosity.valueOf(it.uppercase()) }
+            verbosity = verbosity?.let { Verbosity.valueOf(it.uppercase()) },
+            fast = fast
         )
 
         val response = provider.complete(

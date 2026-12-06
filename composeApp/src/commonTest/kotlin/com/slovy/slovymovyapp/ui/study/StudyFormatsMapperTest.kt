@@ -48,7 +48,7 @@ class StudyFormatsMapperTest {
             StudyFormatStep.SPELLING to Res.string.study_explainer_spelling,
             StudyFormatStep.LISTEN to Res.string.study_explainer_listen,
         )
-        expectedDescriptions.forEach { (step, key) ->
+        expectedDescriptions.forEach { [step, key] ->
             val description = assertIs<UiText.Resource>(page.step(step).description, "Description of $step")
             assertEquals(key, description.key, "Description of $step")
         }

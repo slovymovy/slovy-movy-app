@@ -323,7 +323,7 @@ class DeveloperViewModel(
         }
 
     private fun formatIntakeSummary(results: List<Pair<String, IntakeResult>>): String {
-        val perLang = results.joinToString(", ") { (code, r) ->
+        val perLang = results.joinToString(", ") { [code, r] ->
             "$code:+${r.cardsCreated}/${r.activated.size}"
         }
         val totalCards = results.sumOf { it.second.cardsCreated }
@@ -333,7 +333,7 @@ class DeveloperViewModel(
             .eachCount()
             .entries
             .sortedByDescending { it.value }
-            .joinToString(", ") { (reason, count) -> "${count}x${reason.name}" }
+            .joinToString(", ") { [reason, count] -> "${count}x${reason.name}" }
         val skipPart = if (skipBreakdown.isEmpty()) "" else " | skipped: $skipBreakdown"
         return "$perLang | total: ${totalCards}c/${totalSenses}s$skipPart"
     }

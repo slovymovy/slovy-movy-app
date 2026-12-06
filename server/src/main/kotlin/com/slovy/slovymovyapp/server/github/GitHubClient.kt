@@ -530,7 +530,7 @@ object GitHubClient {
         comment: String,
         email: String? = null
     ): CreatedDiscussion {
-        val (repoId, categoryId) = resolveDiscussionCategoryId()
+        val [repoId, categoryId] = resolveDiscussionCategoryId()
         val title = feedbackDiscussionTitle(comment)
         val body = buildGeneralFeedbackBody(comment, email)
 
@@ -604,7 +604,7 @@ object GitHubClient {
             if (variables != null) put("variables", variables)
         }
 
-        val (statusCode, responseBody) = runBlocking {
+        val [statusCode, responseBody] = runBlocking {
             val response = httpClient.post(GRAPHQL_ENDPOINT) {
                 header("Authorization", "bearer ${getToken()}")
                 contentType(ContentType.Application.Json)

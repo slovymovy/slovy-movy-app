@@ -190,6 +190,7 @@ sealed interface StudyCardUiState {
                     value = TextFieldValue(text = hint.value, selection = TextRange(hint.value.length)),
                     hintedPositions = hint.hintedPositions,
                     hintsUsed = if (hint.revealedPosition != null) input.hintsUsed + 1 else input.hintsUsed,
+                    modelRewrites = input.modelRewrites + 1,
                 ),
             )
         }
@@ -239,6 +240,11 @@ data class StudyTypedInputUiState(
     /** Indices in [value] that a hint revealed and the learner has not edited since. */
     val hintedPositions: Set<Int> = emptySet(),
     val hintsUsed: Int = 0,
+    /**
+     * How many times the model, not the learner, rewrote [value]. The field owns the text while
+     * the learner types and only re-reads [value] when this changes.
+     */
+    val modelRewrites: Int = 0,
 )
 
 sealed interface StudyTypedResultUiState {

@@ -317,7 +317,7 @@ internal fun SenseCard(
                                 onWordClick = onWordClick,
                                 favoriteLemmas = favoriteLemmas
                             )
-                            val (synonymBg, synonymText) = colorsForSynonyms()
+                            val [synonymBg, synonymText] = colorsForSynonyms()
                             EntryList(
                                 stringResource(Res.string.word_details_synonyms),
                                 sense.synonyms,
@@ -327,7 +327,7 @@ internal fun SenseCard(
                                 onWordClick = onWordClick,
                                 favoriteLemmas = favoriteLemmas
                             )
-                            val (antonymBg, antonymText) = colorsForAntonyms()
+                            val [antonymBg, antonymText] = colorsForAntonyms()
                             EntryList(
                                 stringResource(Res.string.word_details_antonyms),
                                 sense.antonyms,
@@ -484,7 +484,7 @@ internal fun ExampleItem(
                 audio = audio,
             )
             if (example.targetLangTranslations.isNotEmpty()) {
-                example.targetLangTranslations.forEach { (_, translation) ->
+                example.targetLangTranslations.forEach { [_, translation] ->
                     ExampleText(
                         text = translation,
                         style = MaterialTheme.typography.bodyMedium.copy(
@@ -549,12 +549,12 @@ internal fun LevelAndFrequencyRow(
         horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val (lc, lcc) = colorsForLevel(level)
-        val (fc, fcc) = colorsForFrequency(frequency)
+        val [lc, lcc] = colorsForLevel(level)
+        val [fc, fcc] = colorsForFrequency(frequency)
         MetaBadge(text = level.name, containerColor = lc, contentColor = lcc)
         MetaBadge(text = stringResource(frequency.label), containerColor = fc, contentColor = fcc)
         if (nameType != null && nameType != NameType.NO) {
-            val (nc, ncc) = colorsForNameType(nameType)
+            val [nc, ncc] = colorsForNameType(nameType)
             MetaBadge(text = stringResource(nameType.displayName), containerColor = nc, contentColor = ncc)
         }
     }
@@ -596,7 +596,7 @@ internal fun TranslationHeader(
     val bulletInlineContent = remember(bulletColor, clarificationColor) {
         centeredBulletInlineContent(color = bulletColor, mutedColor = clarificationColor)
     }
-    entries.forEach { (language, langTranslations) ->
+    entries.forEach { [language, langTranslations] ->
         Text(
             text = buildClarificationRow(
                 langTranslations,
@@ -642,7 +642,7 @@ internal fun LanguageCardResponseSense.translationsHeader(): String? {
 // One cleaned line per requested language that actually has content: words are blank-filtered
 // and de-duplicated, languages ordered stably by enum order.
 internal fun LanguageCardResponseSense.translationLines(languages: Set<Language>): List<String> =
-    cleanedTranslationEntries(languages).map { (language, entries) ->
+    cleanedTranslationEntries(languages).map { [language, entries] ->
         entries.map { it.targetLangWord }.distinct().joinToString(separator = language.wordSeparator)
     }
 
@@ -657,7 +657,7 @@ internal fun LanguageCardResponseSense.cleanedTranslationEntries(
     translations.entries
         .filter { it.key in languages }
         .sortedBy { it.key }
-        .mapNotNull { (language, entries) ->
+        .mapNotNull { [language, entries] ->
             entries.orderedByIdx()
                 .filter { it.targetLangWord.isNotBlank() }
                 .distinctBy { it.targetLangWord to it.targetLangSenseClarification }

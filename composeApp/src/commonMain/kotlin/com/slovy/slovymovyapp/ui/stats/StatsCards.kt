@@ -20,7 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -83,7 +83,7 @@ private fun CardDivider() {
 /** Saved meanings per learner level, read as a path: A1 above A2, B1 above B2, C1 above C2. */
 @Composable
 private fun LevelBreakdown(levelCounts: Map<LearnerLevel, Int>?, isLoading: Boolean) {
-    val countLanguage = Locale.current.language
+    val countLanguage = LocalLocale.current.language
     Row(horizontalArrangement = Arrangement.spacedBy(AppSpacing.md)) {
         LearnerLevel.entries.chunked(2).forEach { band ->
             Column(
@@ -91,7 +91,7 @@ private fun LevelBreakdown(levelCounts: Map<LearnerLevel, Int>?, isLoading: Bool
                 verticalArrangement = Arrangement.spacedBy(AppSpacing.smPlus),
             ) {
                 band.forEach { level ->
-                    val (container, content) = colorsForLevel(level)
+                    val [container, content] = colorsForLevel(level)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(AppSpacing.smPlus),
@@ -155,16 +155,16 @@ private fun LibraryMetric(
 @Composable
 private fun PipelineBars(pipeline: List<StatsPipelineStage>, isLoading: Boolean) {
     val maxCount = pipeline.maxOfOrNull { it.count }?.coerceAtLeast(1) ?: 1
-    val countLanguage = Locale.current.language
+    val countLanguage = LocalLocale.current.language
     val countColumnWidth = if (pipeline.any { formatCountForLanguage(it.count, countLanguage).length > 3 }) {
         52.dp
     } else {
         36.dp
     }
     val rows = pipeline.map { stage -> stage to stageLabel(stage.id).uppercase() }
-    val labelLayout = rememberPipelineLabelLayout(rows.map { (_, label) -> label })
+    val labelLayout = rememberPipelineLabelLayout(rows.map { [_, label] -> label })
     Column(verticalArrangement = Arrangement.spacedBy(AppSpacing.sm)) {
-        rows.forEach { (stage, label) ->
+        rows.forEach { [stage, label] ->
             val pct = if (isLoading) {
                 loadingPipelineWidth(stage.id)
             } else {

@@ -15,7 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.slovy.slovymovyapp.data.lists.WordList
@@ -34,7 +34,7 @@ internal fun ListCard(
     isDark: Boolean,
     onClick: () -> Unit
 ) {
-    val localeCode = Locale.current.language
+    val localeCode = LocalLocale.current.language
     val title = list.title[localeCode] ?: list.title["en"] ?: list.id
     val subtitle = list.subtitle[localeCode] ?: list.subtitle["en"] ?: ""
     val badge = list.labels[localeCode]?.firstOrNull() ?: list.labels["en"]?.firstOrNull()

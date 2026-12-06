@@ -1,7 +1,8 @@
 [versions]
 agp = "9.5.3"
-anthropicJava = "3.3.0"
+anthropicJava = "3.17.0"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 appVersionBase = "1.4"
 android-minSdk = "24"
 android-targetSdk = "37"
@@ -9,35 +10,38 @@ androidx-activity = "1.13.0"
 androidx-espresso = "3.7.0"
 androidx-customview-poolingcontainer = "1.1.0"
 androidx-lifecycle = "2.11.0"
-androidx-lifecycle-android = "2.11.0"
+androidx-lifecycle-android = "2.11.1"
+androidx-navigation = "2.10.0"
 androidx-testExt = "1.3.0"
 androidx-testRunner = "1.7.0"
 coil = "3.6.3"
-composeMultiplatform = "1.12.2"
+commonsText = "1.15.0"
+composeMultiplatform = "1.13.0"
 composeMaterialIconsExtended = "1.7.3"
 emoji2 = "1.7.0"
 githubApi = "1.330"
-googleAuthLibrary = "1.55.0"
+googleAuthLibrary = "1.58.0"
 googleCloudLoggingLogback = "0.148.0-alpha"
-googleCloudCore = "2.77.0"
-googleCloudTasks = "2.99.0"
-googleGenai = "2.6.0"
+googleCloudCore = "2.81.0"
+googleCloudTasks = "2.103.0"
+googleGenai = "2.7.0"
 jtokkit = "1.1.0"
 junit = "4.13.2"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinx-atomicfu = "0.33.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-datetime = "0.8.0"
-kotlinx-io = "0.9.1"
-kotlinx-serialization = "1.12.0"
-ktor = "3.6.0"
-logback = "1.6.6"
-openaiJava = "4.91.0"
+kotlinx-io = "0.9.3"
+kotlinx-serialization = "1.13.0"
+ktor = "3.6.2"
+logback = "1.6.8"
+openaiJava = "4.119.0"
+robolectric = "4.18.1"
 sqldelight = "2.4.1"
 valkyrie = "0.5.2"
-material3 = '1.12.0-alpha03'
-firebase-bom = "35.1.0"
-google-services = "4.5.0"
+material3 = '1.13.0'
+firebase-bom = "35.2.0"
+google-services = "4.6.0"
 crashlytics-plugin = "3.0.8"
 firebase-perf-plugin = "2.0.2"
 desugarJdkLibs = "2.1.5"
@@ -56,7 +60,7 @@ google-genai = { module = "com.google.genai:google-genai", version.ref = "google
 jtokkit = { module = "com.knuddels:jtokkit", version.ref = "jtokkit" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 openai-java = { module = "com.openai:openai-java", version.ref = "openaiJava" }
-robolectric = { module = "org.robolectric:robolectric", version = "4.17" }
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-testExt-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-testExt" }
 androidx-espresso-core = { module = "androidx.test.espresso:espresso-core", version.ref = "androidx-espresso" }
@@ -91,8 +95,8 @@ sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sq
 sqldelight-androidDriver = { module = "app.cash.sqldelight:android-driver", version.ref = "sqldelight" }
 sqldelight-nativeDriver = { module = "app.cash.sqldelight:native-driver", version.ref = "sqldelight" }
 sqldelight-sqliteDriver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
-commons-text = { module = "org.apache.commons:commons-text", version = "1.15.0" }
-androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version = "2.10.0" }
+commons-text = { module = "org.apache.commons:commons-text", version.ref = "commonsText" }
+androidx-navigation-compose = { module = "org.jetbrains.androidx.navigation:navigation-compose", version.ref = "androidx-navigation" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }

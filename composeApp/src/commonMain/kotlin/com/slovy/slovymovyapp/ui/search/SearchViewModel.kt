@@ -164,7 +164,7 @@ class SearchViewModel(
     private suspend fun loadSuggestionsForCurrentLanguage() {
         val language = state.selectedLanguage ?: return
         try {
-            val (suggestions, favorites) = repository.getSearchEmptyStateData(language)
+            val [suggestions, favorites] = repository.getSearchEmptyStateData(language)
             state = state.copy(wordSuggestions = suggestions, favoriteLemmas = favorites)
         } finally {
             // Mark loaded even on empty/failed results so lists still render afterwards.

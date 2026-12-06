@@ -49,7 +49,7 @@ fun resolveSchemeView(
             form = form.form,
             tagsByKey = mappedTags
                 .groupBy { it.key }
-                .mapValues { (_, tags) -> tags.map { it.value }.toSet() },
+                .mapValues { [_, tags] -> tags.map { it.value }.toSet() },
             mappedTagCount = mappedTags.size,
             source = form.source
         )
@@ -60,13 +60,13 @@ fun resolveSchemeView(
                 is GridCell.Data -> resolvedForms
                     .asSequence()
                     .mapNotNull { resolvedForm ->
-                        val matchedRequiredTags = cell.requiredTags.count { (key, expectedValue) ->
+                        val matchedRequiredTags = cell.requiredTags.count { [key, expectedValue] ->
                             resolvedForm.tagsByKey[key]?.contains(expectedValue) == true
                         }
                         if (matchedRequiredTags != cell.requiredTags.size) return@mapNotNull null
 
                         // Forbidden tags: exclude forms that carry any of the forbidden tag values.
-                        if (cell.forbiddenTags.any { (key, forbiddenValues) ->
+                        if (cell.forbiddenTags.any { [key, forbiddenValues] ->
                                 resolvedForm.tagsByKey[key]?.any { it in forbiddenValues } == true
                             }) return@mapNotNull null
 
@@ -77,7 +77,7 @@ fun resolveSchemeView(
                             return@mapNotNull null
                         }
 
-                        val matchedPreferredTags = cell.preferredTags.count { (key, supportingValue) ->
+                        val matchedPreferredTags = cell.preferredTags.count { [key, supportingValue] ->
                             resolvedForm.tagsByKey[key]?.contains(supportingValue) == true
                         }
                         val extraKnownTags = resolvedForm.mappedTagCount - matchedRequiredTags
@@ -604,7 +604,7 @@ class DictionaryRepository(
                 for (db in databases) {
                     val q = db.dictionaryQueries
                     val lemmaNormLike: List<SelectLemmasNormalizedLike> = prefixRanges
-                        .flatMap { (prefixStart, prefixEnd) ->
+                        .flatMap { [prefixStart, prefixEnd] ->
                             q.selectLemmasNormalizedLike(lang.code, prefixStart, prefixEnd, maxItems.toLong())
                                 .executeAsList()
                         }
@@ -621,7 +621,7 @@ class DictionaryRepository(
                 for (db in databases) {
                     val q = db.dictionaryQueries
                     val formNormLike: List<SelectLemmasFromFormsNormalizedLike> = prefixRanges
-                        .flatMap { (prefixStart, prefixEnd) ->
+                        .flatMap { [prefixStart, prefixEnd] ->
                             q.selectLemmasFromFormsNormalizedLike(lang.code, prefixStart, prefixEnd, maxItems.toLong())
                                 .executeAsList()
                         }
@@ -644,7 +644,7 @@ class DictionaryRepository(
                     fun processPair(tdb: TranslationDatabase, dictDb: DictionaryDatabase): Boolean {
                         val tq = tdb.translationQueries
                         val dq = dictDb.dictionaryQueries
-                        val trRows = prefixRanges.flatMap { (prefixStart, prefixEnd) ->
+                        val trRows = prefixRanges.flatMap { [prefixStart, prefixEnd] ->
                             tq.selectSenseTranslationsByNormalizedPrefix(lang.code, tgt.code, prefixStart, prefixEnd)
                                 .executeAsList()
                         }
@@ -921,7 +921,7 @@ class DictionaryRepository(
         // the position of the downloaded examples, so they could sit next to other sentences. A
         // language missing locally reads as missing and gets fetched.
         val translationDbsMap: Map<Language, List<TranslationDatabase>> =
-            translationSources.mapValues { (_, sources) ->
+            translationSources.mapValues { [_, sources] ->
                 if (sourceDb === localDict) listOfNotNull(sources.local)
                 else listOfNotNull(sources.downloaded, sources.local)
             }
@@ -934,7 +934,7 @@ class DictionaryRepository(
         )
 
         val translationDataMap: Map<Language, TranslationData> = if (allUncachedSenseIds.isNotEmpty()) {
-            translationDbsMap.mapNotNull { (tgt, transDbs) ->
+            translationDbsMap.mapNotNull { [tgt, transDbs] ->
                 val definitions = LinkedHashMap<Uuid, String>()
                 val translations = LinkedHashMap<Uuid, List<LanguageCardTranslation>>()
                 val exampleTranslations = LinkedHashMap<Uuid, MutableMap<Long, String>>()
@@ -961,7 +961,7 @@ class DictionaryRepository(
                                 idx = row.idx
                             )
                         }
-                        .forEach { (senseId, rows) ->
+                        .forEach { [senseId, rows] ->
                             if (rows.isNotEmpty() && senseId !in translations) {
                                 translations[senseId] = rows
                             }
@@ -1017,12 +1017,12 @@ class DictionaryRepository(
                 // Populate example translations from batch data
                 val tgtDefinitions = LinkedHashMap<Language, String>()
                 val tgtTranslations = LinkedHashMap<Language, List<LanguageCardTranslation>>()
-                for ((tgt, transData) in translationDataMap) {
+                for ([tgt, transData] in translationDataMap) {
                     transData.definitions[s.senseId]?.let { tgtDefinitions[tgt] = it }
                     transData.translations[s.senseId]?.takeIf { it.isNotEmpty() }?.let {
                         tgtTranslations[tgt] = it
                     }
-                    transData.exampleTranslations[s.senseId]?.forEach { (exampleId, translation) ->
+                    transData.exampleTranslations[s.senseId]?.forEach { [exampleId, translation] ->
                         senseExampleTranslations[exampleId]?.put(tgt, translation)
                     }
                 }
@@ -1114,7 +1114,7 @@ class DictionaryRepository(
         // Check cache first
         val cached = getCachedSenses(senseIds)
         val results = LinkedHashMap<String, SenseLookupResult>()
-        cached.forEach { (senseId, sense) ->
+        cached.forEach { [senseId, sense] ->
             results[senseId] = SenseLookupResult(sense = sense)
         }
 
@@ -1408,7 +1408,7 @@ class DictionaryRepository(
         senseUuids: List<Uuid>
     ): List<Uuid> {
         // sqlite limit for IN()
-        return prefixRanges.flatMap { (prefixStart, prefixEnd) ->
+        return prefixRanges.flatMap { [prefixStart, prefixEnd] ->
             senseUuids.chunked(999).flatMap { chunk ->
                 translationQueries
                     .selectSenseIdsByTranslationWordPrefix(
@@ -1531,12 +1531,12 @@ class DictionaryRepository(
                     }
                 }
 
-                dbBest.forEach { (word, candidate) ->
+                dbBest.forEach { [word, candidate] ->
                     val current = best[word]
                     if (current == null || candidate.rank >= current.rank) best[word] = candidate
                 }
             }
-            best.mapValues { (_, ranked) -> ranked.result }
+            best.mapValues { [_, ranked] -> ranked.result }
         }
     }
 

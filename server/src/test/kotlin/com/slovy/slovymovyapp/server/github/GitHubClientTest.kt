@@ -233,7 +233,7 @@ class GitHubClientTest {
             var readContent: String = ""
             var sha: String = ""
             eventually {
-                val (content, fileSha) = GitHubClient.loadWordsContentFromBranch(testLang, testWord, testBranch)
+                val [content, fileSha] = GitHubClient.loadWordsContentFromBranch(testLang, testWord, testBranch)
                 readContent = content
                 sha = fileSha
                 assertEquals(initialContent, readContent, "Read content should match initial content")
@@ -254,7 +254,7 @@ class GitHubClientTest {
 
             // Read updated content (retry due to GitHub caching)
             eventually {
-                val (finalContent, _) = GitHubClient.loadWordsContentFromBranch(testLang, testWord, testBranch)
+                val [finalContent, _] = GitHubClient.loadWordsContentFromBranch(testLang, testWord, testBranch)
                 assertEquals(updatedContent, finalContent, "Read content should match updated content")
             }
         } finally {

@@ -259,7 +259,7 @@ class SettingsViewModel(
                 // Build cards from installed dictionaries (local), enrich with remote data
                 // Sort by ordinal for stable card ordering across refreshes
                 val sortedDicts = installedDicts.entries.sortedBy { it.key.ordinal }
-                val learningLanguageStates = sortedDicts.map { (language, dictSize) ->
+                val learningLanguageStates = sortedDicts.map { [language, dictSize] ->
                     val langInfo = availableByLang[language]
 
                     val downloadedTargetsForLang = downloadedTranslations.keys
@@ -757,7 +757,7 @@ class SettingsViewModel(
         transform: (LanguageUiState) -> LanguageUiState
     ) {
         state = state.copy(
-            languages = state.languages.mapValues { (lang, langState) ->
+            languages = state.languages.mapValues { [lang, langState] ->
                 if (lang == language) transform(langState) else langState
             }
         )
@@ -1023,7 +1023,7 @@ class SettingsViewModel(
             downloadCoordinator.downloadEntries()
                 .map { entries ->
                     entries.filterValues { it.status == DownloadStatus.Running }
-                        .mapValues { (_, entry) -> entry.progress }
+                        .mapValues { [_, entry] -> entry.progress }
                 }
                 .distinctUntilChanged()
                 .collect { running ->

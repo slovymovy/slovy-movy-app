@@ -390,7 +390,7 @@ private fun List<LanguageCardResponseSense>.toBilingualSenseUiStates(
             translationTargets = translationTargets,
             favoriteLemmas = favoriteLemmas,
         )?.let { back -> sense.senseId to back }
-    }.mapIndexed { index, (senseId, back) ->
+    }.mapIndexed { index, [senseId, back] ->
         StudyCardSenseUiState(id = senseId, num = index + 1, back = back)
     }
 

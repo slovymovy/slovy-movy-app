@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun offerSharedText(intent: Intent) {
-        val (text, source) = AndroidSharedTextIntent.read(intent) ?: return
+        val [text, source] = AndroidSharedTextIntent.read(intent) ?: return
         sharedTextReceiver.offer(text, source)
     }
 }
