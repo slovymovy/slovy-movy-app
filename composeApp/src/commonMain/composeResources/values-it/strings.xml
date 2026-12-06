@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Riproduci audio della richiesta</string>
     <string name="study_stop_audio">Ferma l'audio</string>
     <string name="study_hint_show">Suggerimento</string>
-    <string name="study_hint_show_description">Mostra il suggerimento della prima lettera</string>
-    <string name="study_hint_show_translation_description">Mostra il suggerimento di traduzione</string>
+    <string name="study_hint_show_description">Mostra un suggerimento</string>
+    <string name="study_hint_more">Un altro suggerimento</string>
+    <string name="study_hint_more_description">Mostra un altro suggerimento</string>
+    <string name="study_hint_label_sentence">In una frase</string>
+    <string name="study_hint_label_starts_with">Inizia con</string>
+    <string name="study_hint_label_translation">Traduzione</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">Suggerimento: inizia con %1$s, %2$d lettera</item>
         <item quantity="few">Suggerimento: inizia con %1$s, %2$d lettere</item>

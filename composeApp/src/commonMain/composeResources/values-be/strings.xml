@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Прайграць заданне</string>
     <string name="study_stop_audio">Спыніць аўдыя</string>
     <string name="study_hint_show">Падказка</string>
-    <string name="study_hint_show_description">Паказаць падказку з першай літарай</string>
-    <string name="study_hint_show_translation_description">Паказаць падказку з перакладам</string>
+    <string name="study_hint_show_description">Паказаць падказку</string>
+    <string name="study_hint_more">Яшчэ падказка</string>
+    <string name="study_hint_more_description">Паказаць яшчэ адну падказку</string>
+    <string name="study_hint_label_sentence">У сказе</string>
+    <string name="study_hint_label_starts_with">Пачынаецца з</string>
+    <string name="study_hint_label_translation">Пераклад</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">Падказка: пачынаецца з %1$s, %2$d літара</item>
         <item quantity="few">Падказка: пачынаецца з %1$s, %2$d літары</item>

@@ -688,6 +688,9 @@ class StudySessionViewModel(
             try {
                 val sessionCard = currentCard ?: return@launch
                 currentOutcomes = sessionService.previewRatings(sessionCard)
+                // A hint's sentence has no speaker on the back, so it must not go on sounding there.
+                val hintAudio = (state as? StudySessionUiState.Active)?.audioPhase(StudyAudioKeys.HINT_EXAMPLE)
+                if (hintAudio != null && hintAudio != RowAudioPhase.IDLE) stopAudio()
                 val front = state as? StudySessionUiState.Active ?: return@launch
                 if (front.side != StudyCardSide.FRONT) return@launch
                 val card = backCard(front)
@@ -705,25 +708,19 @@ class StudySessionViewModel(
         }
     }
 
-    fun revealFirstLetterHint() {
+    /** Shows the card's next hint. */
+    fun revealNextHint() {
         val active = state as? StudySessionUiState.Active ?: return
         if (active.side != StudyCardSide.FRONT) return
-        val updatedCard = when (val card = active.card) {
-            is StudyCardUiState.Production -> {
-                if (card.firstLetterHint == null || card.firstLetterHintRevealed) return
-                card.copy(firstLetterHintRevealed = true)
-            }
-
-            is StudyCardUiState.Cloze -> {
-                if (card.firstLetterHint == null || card.firstLetterHintRevealed) return
-                card.copy(firstLetterHintRevealed = true)
-            }
-
-            else -> return
-        }
+        val hint = active.card.hints.next ?: return
+        val updatedCard = active.card.withNextHintRevealed() ?: return
 
         state = active.copy(card = updatedCard)
-        logHintRevealed(updatedCard.id, updatedCard.back.headline, hintKind = "first_letter")
+        logHintRevealed(
+            cardId = updatedCard.id,
+            lemma = currentCard?.wordResult?.card?.lemma ?: updatedCard.back.headline,
+            hintKind = hint.analyticsName,
+        )
     }
 
     /** The learner edited the spelling field. */
@@ -760,18 +757,6 @@ class StudySessionViewModel(
     /** The typed card on a revealable front; null otherwise. */
     private fun typedCardAwaitingAnswer(): StudyCardUiState.Typed? =
         revealableFront()?.card as? StudyCardUiState.Typed
-
-    fun revealTranslationHint() {
-        val active = state as? StudySessionUiState.Active ?: return
-        if (active.side != StudyCardSide.FRONT) return
-        val cloze = active.card as? StudyCardUiState.Cloze ?: return
-        if (cloze.translationHint == null || cloze.translationHintRevealed) return
-
-        state = active.copy(
-            card = cloze.copy(translationHintRevealed = true),
-        )
-        logHintRevealed(cloze.id, cloze.back.headline, hintKind = "translation")
-    }
 
     private fun logHintRevealed(cardId: String, lemma: String, hintKind: String) {
         val sessionCard = currentCard

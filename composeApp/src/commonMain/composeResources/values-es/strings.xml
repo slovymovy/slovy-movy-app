@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Reproducir audio del enunciado</string>
     <string name="study_stop_audio">Detener audio</string>
     <string name="study_hint_show">Pista</string>
-    <string name="study_hint_show_description">Mostrar pista de la primera letra</string>
-    <string name="study_hint_show_translation_description">Mostrar pista de traducción</string>
+    <string name="study_hint_show_description">Mostrar una pista</string>
+    <string name="study_hint_more">Otra pista</string>
+    <string name="study_hint_more_description">Mostrar otra pista</string>
+    <string name="study_hint_label_sentence">En una frase</string>
+    <string name="study_hint_label_starts_with">Empieza por</string>
+    <string name="study_hint_label_translation">Traducción</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">Pista: empieza por %1$s, %2$d letra</item>
         <item quantity="few">Pista: empieza por %1$s, %2$d letras</item>

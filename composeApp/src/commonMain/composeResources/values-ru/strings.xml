@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Воспроизвести задание</string>
     <string name="study_stop_audio">Остановить аудио</string>
     <string name="study_hint_show">Подсказка</string>
-    <string name="study_hint_show_description">Показать подсказку с первой буквой</string>
-    <string name="study_hint_show_translation_description">Показать подсказку с переводом</string>
+    <string name="study_hint_show_description">Показать подсказку</string>
+    <string name="study_hint_more">Ещё подсказка</string>
+    <string name="study_hint_more_description">Показать ещё одну подсказку</string>
+    <string name="study_hint_label_sentence">В предложении</string>
+    <string name="study_hint_label_starts_with">Начинается с</string>
+    <string name="study_hint_label_translation">Перевод</string>
     <string name="study_cant_listen_now">Не могу сейчас слушать</string>
     <string name="study_listening_postponed_message">Карточки на аудирование отложены до следующего повторения</string>
     <plurals name="study_hint_starts_with">

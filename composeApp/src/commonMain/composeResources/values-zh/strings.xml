@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">播放题目发音</string>
     <string name="study_stop_audio">停止播放</string>
     <string name="study_hint_show">提示</string>
-    <string name="study_hint_show_description">显示首字母提示</string>
-    <string name="study_hint_show_translation_description">显示翻译提示</string>
+    <string name="study_hint_show_description">显示提示</string>
+    <string name="study_hint_more">再来一个提示</string>
+    <string name="study_hint_more_description">再显示一个提示</string>
+    <string name="study_hint_label_sentence">例句</string>
+    <string name="study_hint_label_starts_with">首字母</string>
+    <string name="study_hint_label_translation">翻译</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">提示：以 %1$s 开头，共 %2$d 个字母</item>
         <item quantity="few">提示：以 %1$s 开头，共 %2$d 个字母</item>

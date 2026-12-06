@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Přehrát zvuk zadání</string>
     <string name="study_stop_audio">Zastavit zvuk</string>
     <string name="study_hint_show">Nápověda</string>
-    <string name="study_hint_show_description">Zobrazit nápovědu s prvním písmenem</string>
-    <string name="study_hint_show_translation_description">Zobrazit nápovědu s překladem</string>
+    <string name="study_hint_show_description">Zobrazit nápovědu</string>
+    <string name="study_hint_more">Další nápověda</string>
+    <string name="study_hint_more_description">Zobrazit další nápovědu</string>
+    <string name="study_hint_label_sentence">Ve větě</string>
+    <string name="study_hint_label_starts_with">Začíná na</string>
+    <string name="study_hint_label_translation">Překlad</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">Nápověda: začíná na %1$s, %2$d písmeno</item>
         <item quantity="few">Nápověda: začíná na %1$s, %2$d písmena</item>

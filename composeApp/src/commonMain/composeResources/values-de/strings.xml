@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Aufgaben-Audio abspielen</string>
     <string name="study_stop_audio">Audio stoppen</string>
     <string name="study_hint_show">Hinweis</string>
-    <string name="study_hint_show_description">Hinweis auf den ersten Buchstaben anzeigen</string>
-    <string name="study_hint_show_translation_description">Übersetzungshinweis anzeigen</string>
+    <string name="study_hint_show_description">Hinweis anzeigen</string>
+    <string name="study_hint_more">Noch ein Hinweis</string>
+    <string name="study_hint_more_description">Weiteren Hinweis anzeigen</string>
+    <string name="study_hint_label_sentence">Im Satz</string>
+    <string name="study_hint_label_starts_with">Beginnt mit</string>
+    <string name="study_hint_label_translation">Übersetzung</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">Hinweis: beginnt mit %1$s, %2$d Buchstabe</item>
         <item quantity="few">Hinweis: beginnt mit %1$s, %2$d Buchstaben</item>

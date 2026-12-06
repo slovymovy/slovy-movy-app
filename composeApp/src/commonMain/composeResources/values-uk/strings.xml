@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Відтворити завдання</string>
     <string name="study_stop_audio">Зупинити аудіо</string>
     <string name="study_hint_show">Підказка</string>
-    <string name="study_hint_show_description">Показати підказку з першою літерою</string>
-    <string name="study_hint_show_translation_description">Показати підказку з перекладом</string>
+    <string name="study_hint_show_description">Показати підказку</string>
+    <string name="study_hint_more">Ще підказка</string>
+    <string name="study_hint_more_description">Показати ще одну підказку</string>
+    <string name="study_hint_label_sentence">У реченні</string>
+    <string name="study_hint_label_starts_with">Починається з</string>
+    <string name="study_hint_label_translation">Переклад</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">Підказка: починається з %1$s, %2$d літера</item>
         <item quantity="few">Підказка: починається з %1$s, %2$d літери</item>

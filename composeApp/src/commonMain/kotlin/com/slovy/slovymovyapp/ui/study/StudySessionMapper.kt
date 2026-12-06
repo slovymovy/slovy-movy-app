@@ -9,11 +9,13 @@ import com.slovy.slovymovyapp.data.learning.session.ExamplePair
 import com.slovy.slovymovyapp.data.learning.session.SessionCard
 import com.slovy.slovymovyapp.data.learning.session.SessionCardLoadState
 import com.slovy.slovymovyapp.data.learning.session.satisfiesTranslationData
+import com.slovy.slovymovyapp.data.remote.LanguageCardExample
 import com.slovy.slovymovyapp.data.remote.LanguageCardResponseSense
 import com.slovy.slovymovyapp.data.util.parseClozeFromTaggedText
 import com.slovy.slovymovyapp.i18n.UiText
 import com.slovy.slovymovyapp.ui.word.joinLanguageLines
 import com.slovy.slovymovyapp.ui.word.translationLines
+import com.slovy.slovymovyapp.util.stripAccents
 import slovymovyapp.composeapp.generated.resources.*
 import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.days
@@ -55,6 +57,7 @@ fun SessionCard.toStudyCardUiState(favoriteLemmas: Set<String>): StudyCardUiStat
                 promptWord = lemma,
                 promptAudioText = lemma,
                 mode = StudyRecognitionMode.MONOLINGUAL,
+                hints = sense.recognitionHints(lemma),
                 senses = senses,
                 activeSenseId = sense.senseId,
                 back = sourceBack(
@@ -89,6 +92,7 @@ fun SessionCard.toStudyCardUiState(favoriteLemmas: Set<String>): StudyCardUiStat
                 promptWord = lemma,
                 promptAudioText = lemma,
                 mode = StudyRecognitionMode.BILINGUAL,
+                hints = sense.recognitionHints(lemma),
                 senses = senses,
                 activeSenseId = sense.senseId,
                 back = back,
@@ -110,7 +114,7 @@ fun SessionCard.toStudyCardUiState(favoriteLemmas: Set<String>): StudyCardUiStat
                 ),
                 promptLabel = UiText.Resource(Res.string.study_prompt_recall_word),
                 promptText = sense.senseDefinition,
-                firstLetterHint = lemma.firstLetterHint(),
+                hints = sense.productionHints(lemma),
                 isDefinitionPrompt = true,
                 senses = senses,
                 activeSenseId = sense.senseId,
@@ -165,7 +169,12 @@ fun SessionCard.toStudyCardUiState(favoriteLemmas: Set<String>): StudyCardUiStat
                         listOf(sourceLanguage.selfName),
                     ),
                     promptText = cue,
-                    firstLetterHint = lemma.firstLetterHint(),
+                    hints = StudyHintsUiState(
+                        listOfNotNull(
+                            lemma.firstLetterHint()?.let(StudyHint::FirstLetter),
+                            sense.synonymsHint(lemma),
+                        ),
+                    ),
                     senses = senses,
                     activeSenseId = sense.senseId,
                     back = back,
@@ -197,21 +206,23 @@ fun SessionCard.toStudyCardUiState(favoriteLemmas: Set<String>): StudyCardUiStat
             ).map { senseUi ->
                 if (senseUi.id == sense.senseId) senseUi.copy(back = activeBack) else senseUi
             }
-            // Prefer the translation hint only when it actually highlights the answer word
-            // (the example translation is tagged). CLOZE_SOURCE can be eligible without a
-            // tagged/present example translation, so fall back to the first-letter hint to
-            // guarantee a usable hint.
+            // The translation is a hint only when it actually highlights the answer word (the
+            // example translation is tagged). CLOZE_SOURCE can be eligible without a tagged or
+            // present example translation; the first-letter hint is then the first step.
             val highlightedTranslation = clozeTranslation?.takeIf { it.answerRanges.isNotEmpty() }
             StudyCardUiState.Cloze(
                 id = card.id.toString(),
                 chipLabel = UiText.Resource(Res.string.study_chip_fill_in),
                 prompt = cloze,
-                translationHint = highlightedTranslation,
-                firstLetterHint = if (highlightedTranslation == null) {
-                    lemma.firstLetterHint()
-                } else {
-                    null
-                },
+                hints = StudyHintsUiState(
+                    listOfNotNull(
+                        highlightedTranslation?.let(StudyHint::Translation),
+                        // Always the lemma, the word the back shows, even when the sentence
+                        // uses another form of it.
+                        lemma.firstLetterHint()?.let(StudyHint::FirstLetter),
+                        sense.synonymsHint(lemma),
+                    ),
+                ),
                 senses = senses,
                 activeSenseId = sense.senseId,
                 back = activeBack,
@@ -251,8 +262,15 @@ fun SessionCard.toStudyCardUiState(favoriteLemmas: Set<String>): StudyCardUiStat
                     listOf(sourceLanguage.studyCode()),
                 ),
                 prompt = cloze.copy(filled = true),
-                // The recalled answer is the word itself, so hint from the lemma.
-                firstLetterHint = lemma.firstLetterHint(),
+                // The recalled answer is the word itself, so hint from the lemma, then from the
+                // sentence the prompt translates, with the word blanked.
+                hints = StudyHintsUiState(
+                    listOfNotNull(
+                        lemma.firstLetterHint()?.let(StudyHint::FirstLetter),
+                        blankedExampleHint(listOf(sourceExample), lemma),
+                        sense.synonymsHint(lemma),
+                    ),
+                ),
                 senses = senses,
                 activeSenseId = sense.senseId,
                 back = activeBack,
@@ -271,6 +289,7 @@ fun SessionCard.toStudyCardUiState(favoriteLemmas: Set<String>): StudyCardUiStat
                 id = card.id.toString(),
                 chipLabel = UiText.Resource(Res.string.study_chip_listen),
                 promptAudioText = lemma,
+                hints = sense.recognitionHints(lemma),
                 senses = senses,
                 activeSenseId = sense.senseId,
                 back = sourceBack(
@@ -469,6 +488,79 @@ private fun LanguageCardResponseSense.studyExamples(targetLanguage: Language?): 
         ),
     )
 }
+
+// Word -> meaning, the word read or heard: the word in a sentence, highlighted where the example tags it. An untagged
+// example is offered when no tagged one exists, provided the word is visibly in it. Then the
+// sense's synonyms.
+private fun LanguageCardResponseSense.recognitionHints(lemma: String): StudyHintsUiState {
+    val parsed = examples.mapNotNull { parseClozeFromTaggedText(it.text) }
+    val example = parsed.filter { it.answerRanges.isNotEmpty() }.randomOrNull()
+        ?: parsed.filter { hintComparable(lemma) in hintComparable(it.plainText) }.randomOrNull()
+    return StudyHintsUiState(
+        listOfNotNull(
+            example?.let {
+                StudyHint.Example(
+                    cloze = StudyClozeTextUiState(text = it.plainText, answerRanges = it.answerRanges, filled = true),
+                    audioText = it.plainText,
+                )
+            },
+            synonymsHint(lemma),
+        ),
+    )
+}
+
+// Definition -> word: each step gives away a little more of the word without showing it.
+private fun LanguageCardResponseSense.productionHints(lemma: String): StudyHintsUiState =
+    StudyHintsUiState(
+        listOfNotNull(
+            lemma.firstLetterHint()?.let(StudyHint::FirstLetter),
+            blankedExampleHint(examples, lemma),
+            synonymsHint(lemma),
+        ),
+    )
+
+// Only a tagged example can be blanked; an untagged one would print the answer. So would one
+// that repeats the word outside its tags: any word of the lemma or of the tagged form, or an
+// inflection that begins with one ("gezellige" beside a blanked "gezellig").
+private fun blankedExampleHint(examples: List<LanguageCardExample>, lemma: String): StudyHint.Example? =
+    examples
+        .mapNotNull { parseClozeFromTaggedText(it.text) }
+        .filter { it.answerRanges.isNotEmpty() }
+        .filterNot { parsed ->
+            val answers = (parsed.answerRanges.map { parsed.plainText.substring(it.first, it.last + 1) } + lemma)
+                .flatMap { hintComparable(it).split(HintWordBoundary) }
+                .filter { it.isNotEmpty() }
+            val rest = parsed.answerRanges.sortedByDescending { it.first }.fold(parsed.plainText) { text, range ->
+                text.replaceRange(range, " ")
+            }
+            hintComparable(rest).split(HintWordBoundary).any { word ->
+                answers.any { answer -> word == answer || (answer.length >= MinStemLength && word.startsWith(answer)) }
+            }
+        }
+        .randomOrNull()
+        ?.let {
+            StudyHint.Example(
+                cloze = StudyClozeTextUiState(text = it.plainText, answerRanges = it.answerRanges),
+                audioText = null,
+            )
+        }
+
+// A synonym that contains the word ("gezellig zijn", or the word with another accent) would hand
+// over the answer on a recall card and says nothing new on the others.
+private fun LanguageCardResponseSense.synonymsHint(lemma: String): StudyHint.Synonyms? =
+    synonyms
+        .filter { it.isNotBlank() && hintComparable(lemma) !in hintComparable(it) }
+        .distinctBy { normalizeLemma(it) }
+        .takeIf { it.isNotEmpty() }
+        ?.let(StudyHint::Synonyms)
+
+private val HintWordBoundary = Regex("[^\\p{L}\\p{M}]+")
+
+// Shorter words ("de", "op") begin too many unrelated ones to count as a stem.
+private const val MinStemLength = 4
+
+// Case and accents folded, for deciding whether a hint would show the answer.
+private fun hintComparable(text: String): String = stripAccents(text).trim().lowercase()
 
 private fun ExamplePair.toClozeText(): StudyClozeTextUiState? {
     if (text.isBlank()) return null
