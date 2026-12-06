@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Lire l'audio de la consigne</string>
     <string name="study_stop_audio">Arrêter l'audio</string>
     <string name="study_hint_show">Indice</string>
-    <string name="study_hint_show_description">Afficher la première lettre</string>
-    <string name="study_hint_show_translation_description">Afficher l'indice de traduction</string>
+    <string name="study_hint_show_description">Afficher un indice</string>
+    <string name="study_hint_more">Encore un indice</string>
+    <string name="study_hint_more_description">Afficher un autre indice</string>
+    <string name="study_hint_label_sentence">Dans une phrase</string>
+    <string name="study_hint_label_starts_with">Commence par</string>
+    <string name="study_hint_label_translation">Traduction</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">Indice : commence par %1$s, %2$d lettre</item>
         <item quantity="few">Indice : commence par %1$s, %2$d lettres</item>

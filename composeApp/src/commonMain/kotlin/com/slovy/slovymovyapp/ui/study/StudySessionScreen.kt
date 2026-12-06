@@ -58,7 +58,6 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -82,6 +81,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.text.toUpperCase
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -217,9 +223,13 @@ import slovymovyapp.composeapp.generated.resources.study_play_example_audio
 import slovymovyapp.composeapp.generated.resources.study_play_prompt_audio
 import slovymovyapp.composeapp.generated.resources.study_play_word_audio
 import slovymovyapp.composeapp.generated.resources.study_hint_starts_with
+import slovymovyapp.composeapp.generated.resources.study_hint_more
 import slovymovyapp.composeapp.generated.resources.study_hint_show
+import slovymovyapp.composeapp.generated.resources.study_hint_label_sentence
+import slovymovyapp.composeapp.generated.resources.study_hint_label_starts_with
+import slovymovyapp.composeapp.generated.resources.study_hint_label_translation
+import slovymovyapp.composeapp.generated.resources.study_hint_more_description
 import slovymovyapp.composeapp.generated.resources.study_hint_show_description
-import slovymovyapp.composeapp.generated.resources.study_hint_show_translation_description
 import slovymovyapp.composeapp.generated.resources.study_swipe_other_meanings_hint
 import slovymovyapp.composeapp.generated.resources.study_stop_audio
 import slovymovyapp.composeapp.generated.resources.study_swipe_back_to_rate
@@ -236,8 +246,27 @@ import slovymovyapp.composeapp.generated.resources.study_tap_to_check
 import slovymovyapp.composeapp.generated.resources.study_tap_to_flip
 import slovymovyapp.composeapp.generated.resources.word_details_synonyms
 
-private val MultiSenseFrontHintTopSpacing = 20.dp
-private val ListeningFrontStackGap = 28.dp
+private val MultiSenseFrontHintTopSpacing = 12.dp
+private val ListeningFrontStackGap = 24.dp
+
+// The prompt of a card front sits on the bottom edge of a band this tall, as a share of the card,
+// so it stays put while hints open below it.
+private const val PromptBandFraction = 0.45f
+private const val ListeningPromptBandFraction = 0.53f
+private val PromptBandToHints = 30.dp
+private val ListeningPromptBandToHints = 22.dp
+private val ListeningDiscSize = 132.dp
+private val ListeningDiscSizeWithHints = 100.dp
+private val HintColumnMaxWidth = 300.dp
+private val HintGap = 20.dp
+private val HintLabelGap = 8.dp
+private val HintButtonHeight = 40.dp
+private val HintBlankWidth = 64.dp
+private val HintSentenceFontSize = 18.sp
+private val HintSentenceLineHeight = 27.sp
+private val HintSlotWidth = 14.dp
+private val HintSlotGap = 5.dp
+private const val HintBlankInlineId = "hintBlank"
 private val TypedFieldHeight = 56.dp
 private val TypedCheckButtonHeight = 52.dp
 private val TypedShowAnswerHeight = 48.dp
@@ -286,8 +315,7 @@ fun StudySessionScreen(
         onCancel = viewModel::requestExit,
         onEnd = onEnd,
         onReveal = viewModel::reveal,
-        onRevealFirstLetterHint = viewModel::revealFirstLetterHint,
-        onRevealTranslationHint = viewModel::revealTranslationHint,
+        onRevealNextHint = viewModel::revealNextHint,
         onTypedInputChange = viewModel::updateTypedInput,
         onRevealTypedHint = viewModel::revealTypedHint,
         onCheckTypedAnswer = viewModel::checkTypedAnswer,
@@ -316,8 +344,7 @@ fun StudySessionScreenContent(
     onCancel: () -> Unit,
     onEnd: () -> Unit,
     onReveal: () -> Unit = {},
-    onRevealFirstLetterHint: () -> Unit = {},
-    onRevealTranslationHint: () -> Unit = {},
+    onRevealNextHint: () -> Unit = {},
     onTypedInputChange: (TextFieldValue) -> Unit = {},
     onRevealTypedHint: () -> Unit = {},
     onCheckTypedAnswer: () -> Unit = {},
@@ -409,8 +436,7 @@ fun StudySessionScreenContent(
             state = state,
             onClose = onCancel,
             onReveal = onReveal,
-            onRevealFirstLetterHint = onRevealFirstLetterHint,
-            onRevealTranslationHint = onRevealTranslationHint,
+            onRevealNextHint = onRevealNextHint,
             onTypedInputChange = onTypedInputChange,
             onRevealTypedHint = onRevealTypedHint,
             onCheckTypedAnswer = onCheckTypedAnswer,
@@ -555,8 +581,7 @@ private fun StudySessionActiveContent(
     state: StudySessionUiState.Active,
     onClose: () -> Unit,
     onReveal: () -> Unit,
-    onRevealFirstLetterHint: () -> Unit,
-    onRevealTranslationHint: () -> Unit,
+    onRevealNextHint: () -> Unit,
     onTypedInputChange: (TextFieldValue) -> Unit,
     onRevealTypedHint: () -> Unit,
     onCheckTypedAnswer: () -> Unit,
@@ -624,8 +649,7 @@ private fun StudySessionActiveContent(
                     onToggleAudio = onToggleAudio,
                     onPostponeListeningCards = { onPostponeListeningCards(listeningPostponedMessage) },
                     onReveal = onReveal,
-                    onRevealFirstLetterHint = onRevealFirstLetterHint,
-                    onRevealTranslationHint = onRevealTranslationHint,
+                    onRevealNextHint = onRevealNextHint,
                     onTypedInputChange = onTypedInputChange,
                     onRevealTypedHint = onRevealTypedHint,
                     onCheckTypedAnswer = onCheckTypedAnswer,
@@ -1094,8 +1118,7 @@ private fun StudyCardSurface(
     onToggleAudio: (key: String, text: String) -> Unit,
     onPostponeListeningCards: () -> Unit,
     onReveal: () -> Unit,
-    onRevealFirstLetterHint: () -> Unit,
-    onRevealTranslationHint: () -> Unit,
+    onRevealNextHint: () -> Unit,
     onTypedInputChange: (TextFieldValue) -> Unit,
     onRevealTypedHint: () -> Unit,
     onCheckTypedAnswer: () -> Unit,
@@ -1135,11 +1158,22 @@ private fun StudyCardSurface(
                     .padding(start = AppSpacing.xl, top = AppSpacing.xl, end = AppSpacing.xl, bottom = AppSpacing.sm),
             )
         } else if (side == StudyCardSide.FRONT) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val cardHeight = maxHeight
+                val frontScroll = rememberScrollState()
+                // A hint revealed below the fold would otherwise look like nothing happened.
+                val revealedHints = card.hints.revealedCount
+                LaunchedEffect(card.id, revealedHints) {
+                    if (revealedHints > 0) {
+                        // maxValue is only known once the new hint has been laid out.
+                        withFrameNanos { }
+                        frontScroll.animateScrollTo(frontScroll.maxValue)
+                    }
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(frontScroll)
                         .padding(
                             start = AppSpacing.xl,
                             top = AppSpacing.xl,
@@ -1147,19 +1181,57 @@ private fun StudyCardSurface(
                             bottom = AppSpacing.xl + 88.dp,
                         ),
                 ) {
-                    StudyChip(label = card.chipLabel)
-                    Spacer(Modifier.height(AppSpacing.xl))
-                    StudyCardFront(
-                        card = card,
-                        audioPhaseFor = audioPhaseFor,
-                        onToggleAudio = onToggleAudio,
-                        onPostponeListeningCards = onPostponeListeningCards,
-                        onRevealFirstLetterHint = onRevealFirstLetterHint,
-                        onRevealTranslationHint = onRevealTranslationHint,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 360.dp),
-                    )
+                    if (card is StudyCardUiState.Cloze) {
+                        StudyChip(label = card.chipLabel)
+                        Spacer(Modifier.height(AppSpacing.xl))
+                        StudyCardFront(
+                            card = card,
+                            audioPhaseFor = audioPhaseFor,
+                            onToggleAudio = onToggleAudio,
+                            onRevealNextHint = onRevealNextHint,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 360.dp),
+                        )
+                    } else {
+                        val isListening = card is StudyCardUiState.Listening
+                        val bandFraction = if (isListening) ListeningPromptBandFraction else PromptBandFraction
+                        // The chip and the prompt share the band; a prompt too tall for it grows
+                        // the band downwards rather than being cut.
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = (cardHeight * bandFraction - AppSpacing.xl).coerceAtLeast(0.dp)),
+                        ) {
+                            StudyChip(label = card.chipLabel)
+                            Spacer(Modifier.height(AppSpacing.xl))
+                            Spacer(Modifier.weight(1f))
+                            StudyCardFront(
+                                card = card,
+                                audioPhaseFor = audioPhaseFor,
+                                onToggleAudio = onToggleAudio,
+                                onRevealNextHint = onRevealNextHint,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        StudyHintLadder(
+                            hints = card.hints,
+                            audioPhaseFor = audioPhaseFor,
+                            onToggleAudio = onToggleAudio,
+                            onRevealNext = onRevealNextHint,
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .padding(top = if (isListening) ListeningPromptBandToHints else PromptBandToHints),
+                        )
+                        if (isListening) {
+                            CantListenNowButton(
+                                onClick = onPostponeListeningCards,
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .padding(top = HintGap - 8.dp),
+                            )
+                        }
+                    }
                 }
                 // No ripple: it would paint the whole invisible strip; the flip is the feedback.
                 Box(
@@ -1348,9 +1420,7 @@ private fun StudyCardFront(
     card: StudyCardUiState,
     audioPhaseFor: (key: String) -> RowAudioPhase,
     onToggleAudio: (key: String, text: String) -> Unit,
-    onPostponeListeningCards: () -> Unit,
-    onRevealFirstLetterHint: () -> Unit,
-    onRevealTranslationHint: () -> Unit,
+    onRevealNextHint: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when (card) {
@@ -1358,6 +1428,8 @@ private fun StudyCardFront(
         // lays it out itself and never routes it here.
         is StudyCardUiState.Typed -> Unit
 
+        // These three are the prompt alone: StudyCardSurface anchors it in the prompt band and
+        // stacks the hints under it.
         is StudyCardUiState.Recognition -> RecognitionFront(
             card = card,
             audioPhaseFor = audioPhaseFor,
@@ -1365,24 +1437,20 @@ private fun StudyCardFront(
             modifier = modifier,
         )
 
-        is StudyCardUiState.Production -> ProductionFront(
-            card = card,
-            onRevealFirstLetterHint = onRevealFirstLetterHint,
-            modifier = modifier,
-        )
-
-        is StudyCardUiState.Cloze -> ClozeFront(
-            card = card,
-            onRevealFirstLetterHint = onRevealFirstLetterHint,
-            onRevealTranslationHint = onRevealTranslationHint,
-            modifier = modifier,
-        )
+        is StudyCardUiState.Production -> ProductionFront(card = card, modifier = modifier)
 
         is StudyCardUiState.Listening -> ListeningFront(
             card = card,
             audioPhaseFor = audioPhaseFor,
             onToggleAudio = onToggleAudio,
-            onPostponeListeningCards = onPostponeListeningCards,
+            modifier = modifier,
+        )
+
+        is StudyCardUiState.Cloze -> ClozeFront(
+            card = card,
+            audioPhaseFor = audioPhaseFor,
+            onToggleAudio = onToggleAudio,
+            onRevealNextHint = onRevealNextHint,
             modifier = modifier,
         )
     }
@@ -1443,7 +1511,6 @@ private fun RecognitionFront(
 @Composable
 private fun ProductionFront(
     card: StudyCardUiState.Production,
-    onRevealFirstLetterHint: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -1462,22 +1529,15 @@ private fun ProductionFront(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
-        card.firstLetterHint?.let { hint ->
-            Spacer(Modifier.height(AppSpacing.xl))
-            FirstLetterHintView(
-                hint = hint,
-                revealed = card.firstLetterHintRevealed,
-                onReveal = onRevealFirstLetterHint,
-            )
-        }
     }
 }
 
 @Composable
 private fun ClozeFront(
     card: StudyCardUiState.Cloze,
-    onRevealFirstLetterHint: () -> Unit,
-    onRevealTranslationHint: () -> Unit,
+    audioPhaseFor: (key: String) -> RowAudioPhase,
+    onToggleAudio: (key: String, text: String) -> Unit,
+    onRevealNextHint: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(
@@ -1495,26 +1555,15 @@ private fun ClozeFront(
                 ),
                 // The answer is still blanked here; speaking the sentence would give it away.
                 audio = null,
+                speakerGlyphSize = LemmaSpeakerGlyphSize,
             )
-            card.firstLetterHint?.let { hint ->
-                FirstLetterHintView(
-                    hint = hint,
-                    revealed = card.firstLetterHintRevealed,
-                    onReveal = onRevealFirstLetterHint,
-                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
-            card.translationHint?.let { hint ->
-                if (card.translationHintRevealed) {
-                    StudyTranslationHintBlock(cloze = hint)
-                } else {
-                    HintRevealPill(
-                        contentDescription = stringResource(Res.string.study_hint_show_translation_description),
-                        onReveal = onRevealTranslationHint,
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
-                    )
-                }
-            }
+            StudyHintLadder(
+                hints = card.hints,
+                audioPhaseFor = audioPhaseFor,
+                onToggleAudio = onToggleAudio,
+                onRevealNext = onRevealNextHint,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+            )
         }
     }
 }
@@ -2200,9 +2249,11 @@ private fun ListeningFront(
     card: StudyCardUiState.Listening,
     audioPhaseFor: (key: String) -> RowAudioPhase,
     onToggleAudio: (key: String, text: String) -> Unit,
-    onPostponeListeningCards: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // With hints to fit under it the disc is drawn smaller, its glyphs scaled with it.
+    val discSize = if (card.hints.hints.isEmpty()) ListeningDiscSize else ListeningDiscSizeWithHints
+    val discScale = discSize / ListeningDiscSize
     // This card's whole point is its audio, so its hero speaker is the card's word speaker.
     val wordPhase = audioPhaseFor(StudyAudioKeys.WORD)
     val isPreparingAudio = wordPhase == RowAudioPhase.PREPARING
@@ -2217,7 +2268,7 @@ private fun ListeningFront(
         ) {
             Surface(
                 modifier = Modifier
-                    .size(132.dp)
+                    .size(discSize)
                     .clip(CircleShape)
                     .clickable(enabled = !isPreparingAudio, role = Role.Button) {
                         onToggleAudio(StudyAudioKeys.WORD, card.promptAudioText)
@@ -2229,25 +2280,24 @@ private fun ListeningFront(
                 Box(contentAlignment = Alignment.Center) {
                     when {
                         isPreparingAudio -> SpinningProgressIndicator(
-                            modifier = Modifier.size(48.dp),
+                            modifier = Modifier.size(48.dp * discScale),
                             strokeWidth = 3.dp,
                             color = MaterialTheme.colorScheme.primary,
                         )
                         isPlayingAudio -> Icon(
                             imageVector = Icons.Filled.StopCircle,
                             contentDescription = stringResource(Res.string.study_stop_audio),
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(56.dp * discScale),
                         )
                         else -> Icon(
                             imageVector = SpeakerVector,
                             contentDescription = stringResource(Res.string.study_play_prompt_audio),
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(56.dp * discScale),
                         )
                     }
                 }
             }
             ListeningMultiSenseByline(card = card)
-            CantListenNowButton(onClick = onPostponeListeningCards)
         }
     }
 }
@@ -2399,6 +2449,7 @@ private fun StudyCardBackContent(
                             onToggleAudio(StudyAudioKeys.cloze(senseAudioKey), cloze.text)
                         },
                     ),
+                    speakerGlyphSize = LemmaSpeakerGlyphSize,
                 )
                 back.clozeTranslation?.let { translation ->
                     StudyClozeTranslationText(cloze = translation)
@@ -2695,38 +2746,6 @@ private fun StudySpeakerButton(
 }
 
 @Composable
-private fun StudyTranslationHintBlock(
-    cloze: StudyClozeTextUiState,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
-    ) {
-        Box(
-            modifier = Modifier
-                .width(3.dp)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(1.5.dp))
-                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
-        )
-        StudyClozeText(
-            cloze = cloze,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = MaterialTheme.serifFontFamily,
-                fontStyle = FontStyle.Normal,
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.1f,
-            ),
-            // Target language: study does not gate on voice availability, so leave it silent.
-            audio = null,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
 private fun StudyExampleBlock(
     example: StudyExampleUiState,
     audio: AudioControl?,
@@ -2888,6 +2907,8 @@ private fun StudyClozeText(
     // Speaker for the sentence, or null where it must stay silent: the front (speaking it would
     // give the answer away) and the translation hint (target language, which may have no voice).
     audio: AudioControl?,
+    // The speaker glyph that suits [style]: the lemma one at headline sizes, the example one at body sizes.
+    speakerGlyphSize: Dp,
     modifier: Modifier = Modifier,
 ) {
     val highlightColor = MaterialTheme.colorScheme.primary
@@ -2948,8 +2969,7 @@ private fun StudyClozeText(
         } else {
             speakerInlineContent(
                 control = audio,
-                // The cloze renders at headlineSmall, so it takes the larger of the two glyphs.
-                glyphSize = LemmaSpeakerGlyphSize,
+                glyphSize = speakerGlyphSize,
                 playLabel = stringResource(Res.string.study_play_example_audio),
                 stopLabel = stringResource(Res.string.study_stop_audio),
             )
@@ -3016,16 +3036,17 @@ private fun StudyTaggedText(
 
 @Composable
 private fun HintRevealPill(
+    label: String,
     contentDescription: String,
     onReveal: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+    val borderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
     val dashWidth = 6.dp
     val dashGap = 4.dp
     Box(
         modifier = modifier
-            .height(48.dp)
+            .height(HintButtonHeight)
             .drawBehind {
                 val strokeWidth = 1.dp.toPx()
                 drawRoundRect(
@@ -3057,14 +3078,14 @@ private fun HintRevealPill(
             horizontalArrangement = Arrangement.spacedBy(AppSpacing.sm),
         ) {
             Icon(
-                imageVector = Icons.Filled.VpnKey,
+                imageVector = Icons.Outlined.Lightbulb,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                text = stringResource(Res.string.study_hint_show),
-                fontSize = 13.sp,
+                text = label,
+                fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 0.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -3073,61 +3094,264 @@ private fun HintRevealPill(
     }
 }
 
+/**
+ * A front's hints: the ones already revealed, in order, then one button that reveals the next. The
+ * button reads "Hint" until the first reveal and "Another hint" after it, carries no count, and
+ * is removed once the card has nothing left to give.
+ */
 @Composable
-private fun FirstLetterHintView(
-    hint: FirstLetterHint,
-    revealed: Boolean,
-    onReveal: () -> Unit,
+private fun StudyHintLadder(
+    hints: StudyHintsUiState,
+    audioPhaseFor: (key: String) -> RowAudioPhase,
+    onToggleAudio: (key: String, text: String) -> Unit,
+    onRevealNext: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val hintContentDescription = pluralStringResource(
+    if (hints.hints.isEmpty()) return
+    Column(
+        modifier = modifier
+            .widthIn(max = HintColumnMaxWidth)
+            .fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(HintGap),
+    ) {
+        hints.revealed.forEachIndexed { index, hint ->
+            key(index) {
+                when (hint) {
+                    is StudyHint.FirstLetter -> HintBlock(
+                        label = stringResource(Res.string.study_hint_label_starts_with),
+                        announceContent = true,
+                    ) {
+                        StartsWithHint(hint = hint.hint)
+                    }
+
+                    is StudyHint.Example -> HintBlock(
+                        label = stringResource(Res.string.study_hint_label_sentence),
+                        announceContent = hint.audioText == null,
+                    ) {
+                        HintSentence(
+                            cloze = hint.cloze,
+                            // Null on a blanked sentence: speaking it would give the answer away.
+                            audio = hint.audioText?.let { audioText ->
+                                AudioControl(
+                                    phase = audioPhaseFor(StudyAudioKeys.HINT_EXAMPLE),
+                                    onToggle = { onToggleAudio(StudyAudioKeys.HINT_EXAMPLE, audioText) },
+                                )
+                            },
+                        )
+                    }
+
+                    // Target language: study does not gate on voice availability, so it is silent.
+                    is StudyHint.Translation -> HintBlock(
+                        label = stringResource(Res.string.study_hint_label_translation),
+                        announceContent = true,
+                    ) {
+                        HintSentence(cloze = hint.cloze, audio = null)
+                    }
+
+                    is StudyHint.Synonyms -> HintBlock(
+                        label = stringResource(Res.string.word_details_synonyms),
+                        announceContent = true,
+                    ) {
+                        SynonymsHint(words = hint.words)
+                    }
+                }
+            }
+        }
+        if (hints.next != null) {
+            val first = hints.revealedCount == 0
+            HintRevealPill(
+                label = stringResource(if (first) Res.string.study_hint_show else Res.string.study_hint_more),
+                contentDescription = stringResource(
+                    if (first) Res.string.study_hint_show_description else Res.string.study_hint_more_description,
+                ),
+                onReveal = onRevealNext,
+            )
+        }
+    }
+}
+
+/**
+ * One revealed hint: a quiet caps label with the hint centred under it. A hint fades in and rises
+ * into place as it is revealed, unless motion is reduced, and is announced politely.
+ */
+@Composable
+private fun HintBlock(
+    label: String,
+    // False for a block holding a speaker: its description changes with every playback phase,
+    // and a live region around it would be read out again each time. The label alone is announced.
+    announceContent: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val animate = !rememberReduceMotion() && !LocalInspectionMode.current
+    val entrance = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, tween(durationMillis = 240, easing = LinearOutSlowInEasing))
+    }
+    val risePx = with(LocalDensity.current) { 6.dp.toPx() }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                alpha = entrance.value
+                translationY = (1f - entrance.value) * risePx
+            }
+            .then(if (announceContent) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(HintLabelGap),
+    ) {
+        // One step quieter than the prompt's own eyebrow. Upper-cased by the UI locale, so a
+        // Turkish "i" becomes "İ".
+        Text(
+            text = label.toUpperCase(Locale.current),
+            modifier = if (announceContent) Modifier else Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            fontSize = 10.sp,
+            lineHeight = 13.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.3.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+            textAlign = TextAlign.Center,
+        )
+        content()
+    }
+}
+
+/**
+ * A hint's sentence: the word in the weight the back's example sentences give it, or, when
+ * [StudyClozeTextUiState.filled] is false, a fixed-width underlined blank in its place.
+ */
+@Composable
+private fun HintSentence(
+    cloze: StudyClozeTextUiState,
+    audio: AudioControl?,
+    modifier: Modifier = Modifier,
+) {
+    val text = remember(cloze, audio != null) {
+        buildAnnotatedString {
+            var cursor = 0
+            cloze.answerRanges.sortedBy { it.first }.forEach { range ->
+                val start = range.first.coerceIn(cursor, cloze.text.length)
+                val end = (range.last + 1).coerceIn(start, cloze.text.length)
+                append(cloze.text.substring(cursor, start))
+                if (cloze.filled) {
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(cloze.text.substring(start, end)) }
+                } else if (end > start) {
+                    appendInlineContent(HintBlankInlineId, "____")
+                }
+                cursor = end
+            }
+            append(cloze.text.substring(cursor))
+            if (audio != null) appendSpeakerPlaceholder(this)
+        }
+    }
+    val blankWidth = with(LocalDensity.current) { HintBlankWidth.toSp() }
+    val blankColor = MaterialTheme.colorScheme.primary
+    val blank = HintBlankInlineId to InlineTextContent(
+        Placeholder(
+            width = blankWidth,
+            height = 0.9.em,
+            placeholderVerticalAlign = PlaceholderVerticalAlign.AboveBaseline,
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(blankColor),
+            )
+        }
+    }
+    Text(
+        text = text,
+        style = TextStyle(
+            fontFamily = MaterialTheme.serifFontFamily,
+            fontSize = HintSentenceFontSize,
+            lineHeight = HintSentenceLineHeight,
+        ),
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = modifier,
+        inlineContent = if (audio == null) {
+            mapOf(blank)
+        } else {
+            speakerInlineContent(
+                control = audio,
+                glyphSize = ExampleSpeakerGlyphSize,
+                playLabel = stringResource(Res.string.study_play_example_audio),
+                stopLabel = stringResource(Res.string.study_stop_audio),
+            ) + blank
+        },
+    )
+}
+
+@Composable
+private fun SynonymsHint(
+    words: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    val dotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
+    val text = remember(words, dotColor) {
+        buildAnnotatedString {
+            words.forEachIndexed { index, word ->
+                // An en space each side of the dot is the 10dp the design asks for at this size.
+                if (index > 0) withStyle(SpanStyle(color = dotColor)) { append("\u2002·\u2002") }
+                append(word)
+            }
+        }
+    }
+    Text(
+        text = text,
+        style = TextStyle(
+            fontFamily = MaterialTheme.serifFontFamily,
+            fontSize = HintSentenceFontSize,
+            lineHeight = HintSentenceLineHeight,
+        ),
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = modifier,
+    )
+}
+
+/** The first letter, then one short rule on its baseline for every letter still hidden. */
+@Composable
+private fun StartsWithHint(
+    hint: FirstLetterHint,
+    modifier: Modifier = Modifier,
+) {
+    val description = pluralStringResource(
         Res.plurals.study_hint_starts_with,
         hint.letterCount,
         hint.letter.toString(),
         hint.letterCount,
     )
-    val shellModifier = modifier.height(48.dp)
-    if (!revealed) {
-        HintRevealPill(
-            contentDescription = stringResource(Res.string.study_hint_show_description),
-            onReveal = onReveal,
-            modifier = shellModifier,
-        )
-        return
-    }
-
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = shellModifier
-            .clip(CircleShape)
-            .clearAndSetSemantics {
-                contentDescription = hintContentDescription
-            },
+    val slotColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = AppSpacing.mdPlus),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(AppSpacing.xsPlus),
-        ) {
+        // A long word narrows its slots rather than running off the hint column.
+        val slotWidth = if (hint.dotCount == 0) {
+            HintSlotWidth
+        } else {
+            ((maxWidth - 36.dp) / hint.dotCount - HintSlotGap).coerceIn(3.dp, HintSlotWidth)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(HintSlotGap)) {
             Text(
                 text = hint.letter.toString(),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.sp,
+                fontSize = 30.sp,
                 fontFamily = MaterialTheme.serifFontFamily,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.alignByBaseline(),
             )
-            if (hint.dotCount > 0) {
-                Text(
-                    text = "·".repeat(hint.dotCount),
-                    fontSize = 16.sp,
-                    fontFamily = MaterialTheme.serifFontFamily,
-                    letterSpacing = 8.sp,
-                    maxLines = 1,
+            repeat(hint.dotCount) {
+                Box(
+                    modifier = Modifier
+                        .alignBy { it.measuredHeight }
+                        .size(width = slotWidth, height = 2.dp)
+                        .background(slotColor),
                 )
             }
         }
@@ -3246,6 +3470,19 @@ private fun recognitionCard() = StudyCardUiState.Recognition(
     chipLabel = UiText.Plain("NL -> EN"),
     promptWord = "gezellig",
     mode = StudyRecognitionMode.BILINGUAL,
+    hints = StudyHintsUiState(
+        listOf(
+            StudyHint.Example(
+                cloze = StudyClozeTextUiState(
+                    text = "Bij Marja is het altijd gezellig.",
+                    answerRanges = listOf(24..31),
+                    filled = true,
+                ),
+                audioText = "Bij Marja is het altijd gezellig.",
+            ),
+            StudyHint.Synonyms(listOf("knus", "behaaglijk", "aangenaam")),
+        ),
+    ),
     back = StudyCardBackUiState(
         headline = "cosy, sociable",
         sourceWord = "gezellig",
@@ -3340,7 +3577,12 @@ private fun productionCard() = StudyCardUiState.Production(
     chipLabel = UiText.Plain("EN -> NL"),
     promptLabel = UiText.Resource(Res.string.study_prompt_translate_to, listOf("Nederlands")),
     promptText = "cosy, sociable",
-    firstLetterHint = FirstLetterHint(letter = 'g', letterCount = 8, dotCount = 7),
+    hints = StudyHintsUiState(
+        listOf(
+            StudyHint.FirstLetter(FirstLetterHint(letter = 'g', letterCount = 8, dotCount = 7)),
+            StudyHint.Synonyms(listOf("knus", "behaaglijk", "aangenaam")),
+        ),
+    ),
     back = StudyCardBackUiState(
         headline = "gezellig",
         translations = "cosy, sociable",
@@ -3383,10 +3625,17 @@ private fun clozeCard() = StudyCardUiState.Cloze(
         text = "Het was zo gezellig bij jullie thuis.",
         answerRanges = listOf(11..18),
     ),
-    translationHint = StudyClozeTextUiState(
-        text = "It was so lovely at your place.",
-        answerRanges = listOf(10..15),
-        filled = true,
+    hints = StudyHintsUiState(
+        listOf(
+            StudyHint.Translation(
+                StudyClozeTextUiState(
+                    text = "It was so lovely at your place.",
+                    answerRanges = listOf(10..15),
+                    filled = true,
+                ),
+            ),
+            StudyHint.FirstLetter(FirstLetterHint(letter = 'g', letterCount = 8, dotCount = 7)),
+        ),
     ),
     back = StudyCardBackUiState(
         headline = "gezellig",
@@ -3418,7 +3667,9 @@ private fun translationClozeCard() = StudyCardUiState.Cloze(
         answerRanges = listOf(10..15),
         filled = true,
     ),
-    firstLetterHint = FirstLetterHint(letter = 'g', letterCount = 8, dotCount = 7),
+    hints = StudyHintsUiState(
+        listOf(StudyHint.FirstLetter(FirstLetterHint(letter = 'g', letterCount = 8, dotCount = 7))),
+    ),
     back = StudyCardBackUiState(
         headline = "gezellig",
         isLemmaHeadline = true,
@@ -3438,6 +3689,7 @@ private fun listeningCard() = StudyCardUiState.Listening(
     id = "listening",
     chipLabel = UiText.Resource(Res.string.study_chip_listen),
     promptAudioText = "gezellig",
+    hints = recognitionCard().hints,
     back = StudyCardBackUiState(
         headline = "gezellig",
         translations = "cosy, sociable",
@@ -3571,6 +3823,23 @@ private fun StudySessionRecognitionFrontPreview(
     }
 }
 
+@Preview
+@Composable
+private fun StudySessionRecognitionFrontHintRevealedPreview(
+    @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
+) {
+    ThemedPreview(darkTheme = isDark) {
+        StudySessionScreenContent(
+            state = activeState(
+                recognitionCard().withNextHintRevealed()!!.withNextHintRevealed()!!,
+                StudyCardSide.FRONT,
+            ),
+            onCancel = {},
+            onEnd = {},
+        )
+    }
+}
+
 /**
  * The example speakers in their active phases. Study reuses the sense cards' inline glyph, so this
  * preview is the place to check the two surfaces still look identical: same glyph, same size, same
@@ -3657,10 +3926,24 @@ private fun StudySessionProductionFrontHintRevealedPreview(
     ThemedPreview(darkTheme = isDark) {
         StudySessionScreenContent(
             state = activeState(
-                productionCard().copy(firstLetterHintRevealed = true),
+                productionCard().withNextHintRevealed()!!,
                 StudyCardSide.FRONT,
                 current = 5,
             ),
+            onCancel = {},
+            onEnd = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun StudySessionProductionFrontAllHintsRevealedPreview(
+    @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
+) {
+    ThemedPreview(darkTheme = isDark) {
+        StudySessionScreenContent(
+            state = activeState(productionCard().withNextHintRevealed()!!.withNextHintRevealed()!!, StudyCardSide.FRONT, current = 5),
             onCancel = {},
             onEnd = {},
         )
@@ -3875,7 +4158,7 @@ private fun StudySessionClozeFrontHintRevealedPreview(
     ThemedPreview(darkTheme = isDark) {
         StudySessionScreenContent(
             state = activeState(
-                clozeCard().copy(translationHintRevealed = true),
+                clozeCard().withNextHintRevealed()!!,
                 StudyCardSide.FRONT,
                 current = 6,
             ),
@@ -3943,7 +4226,7 @@ private fun StudySessionTranslationClozeFrontHintRevealedPreview(
     ThemedPreview(darkTheme = isDark) {
         StudySessionScreenContent(
             state = activeState(
-                translationClozeCard().copy(firstLetterHintRevealed = true),
+                translationClozeCard().withNextHintRevealed()!!,
                 StudyCardSide.FRONT,
                 current = 6,
             ),
@@ -3961,6 +4244,20 @@ private fun StudySessionListeningFrontPreview(
     ThemedPreview(darkTheme = isDark) {
         StudySessionScreenContent(
             state = activeState(listeningCard(), StudyCardSide.FRONT, current = 2),
+            onCancel = {},
+            onEnd = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun StudySessionListeningFrontHintRevealedPreview(
+    @PreviewParameter(ThemePreviewProvider::class) isDark: Boolean,
+) {
+    ThemedPreview(darkTheme = isDark) {
+        StudySessionScreenContent(
+            state = activeState(listeningCard().withNextHintRevealed()!!, StudyCardSide.FRONT, current = 2),
             onCancel = {},
             onEnd = {},
         )

@@ -771,8 +771,12 @@
     <string name="study_play_prompt_audio">Soru sesini oynat</string>
     <string name="study_stop_audio">Sesi durdur</string>
     <string name="study_hint_show">İpucu</string>
-    <string name="study_hint_show_description">İlk harf ipucunu göster</string>
-    <string name="study_hint_show_translation_description">Çeviri ipucunu göster</string>
+    <string name="study_hint_show_description">İpucu göster</string>
+    <string name="study_hint_more">Bir ipucu daha</string>
+    <string name="study_hint_more_description">Bir ipucu daha göster</string>
+    <string name="study_hint_label_sentence">Cümle içinde</string>
+    <string name="study_hint_label_starts_with">Baş harfi</string>
+    <string name="study_hint_label_translation">Çeviri</string>
     <plurals name="study_hint_starts_with">
         <item quantity="one">İpucu: %1$s ile başlıyor, %2$d harf</item>
         <item quantity="few">İpucu: %1$s ile başlıyor, %2$d harf</item>

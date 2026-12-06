@@ -393,6 +393,184 @@ class StudySessionMapperTest {
     }
 
     @Test
+    fun recognitionCardOffersTheWordInASentenceAsItsHint() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.WORD_TO_TRANSLATION, targetLang = Language.ENGLISH.code),
+            synonyms = listOf("knus"),
+        )
+
+        val mapped = assertIs<StudyCardUiState.Recognition>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertEquals(2, mapped.hints.hints.size)
+        assertEquals(listOf("knus"), assertIs<StudyHint.Synonyms>(mapped.hints.hints[1]).words)
+        val hint = assertIs<StudyHint.Example>(mapped.hints.hints[0])
+        assertEquals("Het was zo gezellig.", hint.cloze.text)
+        assertEquals(listOf(11..18), hint.cloze.answerRanges)
+        assertEquals(true, hint.cloze.filled)
+        assertEquals("Het was zo gezellig.", hint.audioText)
+        assertEquals(0, mapped.hints.revealedCount)
+    }
+
+    @Test
+    fun recognitionCardShowsAnUntaggedExampleWhenNoTaggedOneExists() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.WORD_TO_SOURCE_DEFINITION, targetLang = null),
+            primaryExampleText = "Het was zo gezellig.",
+        )
+
+        val mapped = assertIs<StudyCardUiState.Recognition>(sessionCard.toStudyCardUiState(emptySet()))
+
+        val hint = assertIs<StudyHint.Example>(mapped.hints.hints.single())
+        assertEquals("Het was zo gezellig.", hint.cloze.text)
+        assertEquals(emptyList(), hint.cloze.answerRanges)
+    }
+
+    @Test
+    fun definitionToWordHintsGoFromLetterToBlankedExampleToSynonyms() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.SOURCE_DEFINITION_TO_WORD, targetLang = null),
+            synonyms = listOf("knus", "Gezellig", "knus"),
+        )
+
+        val mapped = assertIs<StudyCardUiState.Production>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertEquals(3, mapped.hints.hints.size)
+        assertEquals('g', assertIs<StudyHint.FirstLetter>(mapped.hints.hints[0]).hint.letter)
+        val example = assertIs<StudyHint.Example>(mapped.hints.hints[1])
+        assertEquals(listOf(11..18), example.cloze.answerRanges)
+        assertEquals(false, example.cloze.filled)
+        assertNull(example.audioText, "A blanked sentence must not be spoken")
+        // The word itself is never offered as its own synonym.
+        assertEquals(listOf("knus"), assertIs<StudyHint.Synonyms>(mapped.hints.hints[2]).words)
+    }
+
+    @Test
+    fun productionCardNeverPrintsAnUntaggedExampleAsAHint() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.SOURCE_DEFINITION_TO_WORD, targetLang = null),
+            primaryExampleText = "Het was zo gezellig.",
+        )
+
+        val mapped = assertIs<StudyCardUiState.Production>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertIs<StudyHint.FirstLetter>(mapped.hints.hints.single())
+    }
+
+    @Test
+    fun translationToWordHintsAreTheLetterThenSynonyms() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.TRANSLATION_TO_WORD, targetLang = Language.ENGLISH.code),
+            synonyms = listOf("knus"),
+        )
+
+        val mapped = assertIs<StudyCardUiState.Production>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertEquals(2, mapped.hints.hints.size)
+        assertIs<StudyHint.FirstLetter>(mapped.hints.hints[0])
+        assertEquals(listOf("knus"), assertIs<StudyHint.Synonyms>(mapped.hints.hints[1]).words)
+    }
+
+    @Test
+    fun listeningCardHintsMatchTheRecognitionCard() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.LISTENING_TRANSLATION, targetLang = Language.ENGLISH.code),
+            synonyms = listOf("knus"),
+        )
+
+        val mapped = assertIs<StudyCardUiState.Listening>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertEquals(2, mapped.hints.hints.size)
+        val example = assertIs<StudyHint.Example>(mapped.hints.hints[0])
+        assertEquals("Het was zo gezellig.", example.cloze.text)
+        assertEquals(true, example.cloze.filled)
+        assertEquals("Het was zo gezellig.", example.audioText)
+        assertEquals(listOf("knus"), assertIs<StudyHint.Synonyms>(mapped.hints.hints[1]).words)
+    }
+
+    @Test
+    fun blankedExampleIsSkippedWhenItRepeatsTheWordOutsideItsTags() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.SOURCE_DEFINITION_TO_WORD, targetLang = null),
+            primaryExampleText = "Gezellig? Ja, het was heel <w>gezellig</w>.",
+        )
+
+        val mapped = assertIs<StudyCardUiState.Production>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertIs<StudyHint.FirstLetter>(mapped.hints.hints.single())
+    }
+
+    @Test
+    fun synonymsThatContainTheWordAreNotOfferedAsHints() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.TRANSLATION_TO_WORD, targetLang = Language.ENGLISH.code),
+            synonyms = listOf("gezellig zijn", "Gezéllig", "knus"),
+        )
+
+        val mapped = assertIs<StudyCardUiState.Production>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertEquals(listOf("knus"), assertIs<StudyHint.Synonyms>(mapped.hints.hints.last()).words)
+    }
+
+    @Test
+    fun recognitionCardSkipsAnUntaggedExampleThatDoesNotShowTheWord() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.WORD_TO_SOURCE_DEFINITION, targetLang = null),
+            primaryExampleText = "Het was erg knus.",
+        )
+
+        val mapped = assertIs<StudyCardUiState.Recognition>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertEquals(emptyList(), mapped.hints.hints)
+    }
+
+    @Test
+    fun blankedExampleIsSkippedWhenItShowsAnInflectionOrAWordOfTheLemma() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.SOURCE_DEFINITION_TO_WORD, targetLang = null),
+            primaryExampleText = "Een gezellige avond, heel <w>gezellig</w>.",
+        )
+
+        val mapped = assertIs<StudyCardUiState.Production>(sessionCard.toStudyCardUiState(emptySet()))
+
+        assertIs<StudyHint.FirstLetter>(mapped.hints.hints.single())
+    }
+
+    @Test
+    fun sourceClozeFirstLetterDescribesTheLemmaEvenWhenTheSentenceInflectsIt() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.CLOZE_SOURCE, targetLang = Language.ENGLISH.code),
+            example = ExamplePair(
+                exampleIndex = 0,
+                text = "Het was nog gezelliger.",
+                clozeRanges = listOf(12..21),
+            ),
+        )
+
+        val mapped = assertIs<StudyCardUiState.Cloze>(sessionCard.toStudyCardUiState(emptySet()))
+
+        val hint = assertIs<StudyHint.FirstLetter>(mapped.hints.hints.single()).hint
+        assertEquals('g', hint.letter)
+        // "gezellig" (lemma, 8), the word on the back, not "gezelliger" (the blanked form, 10).
+        assertEquals(8, hint.letterCount)
+    }
+
+    @Test
+    fun hintsRevealOneAtATimeUntilNoneAreLeft() {
+        val sessionCard = sessionCard(
+            variant = CardVariant(CardKind.SOURCE_DEFINITION_TO_WORD, targetLang = null),
+        )
+        val card = assertNotNull(sessionCard.toStudyCardUiState(emptySet()))
+
+        val once = assertNotNull(card.withNextHintRevealed())
+        assertEquals(1, once.hints.revealed.size)
+        assertIs<StudyHint.Example>(once.hints.next)
+        val twice = assertNotNull(once.withNextHintRevealed())
+        assertEquals(2, twice.hints.revealed.size)
+        assertNull(twice.hints.next)
+        assertNull(twice.withNextHintRevealed())
+    }
+
+    @Test
     fun mapsSourceClozeCard() {
         val sessionCard = sessionCard(
             variant = CardVariant(CardKind.CLOZE_SOURCE, targetLang = Language.ENGLISH.code),
@@ -407,9 +585,8 @@ class StudySessionMapperTest {
 
         assertEquals("Het was zo gezellig.", mapped.prompt.text)
         assertEquals(listOf(11..18), mapped.prompt.answerRanges)
-        // Fixture translation is untagged, so the hint falls back to the lemma's first-letter hint.
-        assertNull(mapped.translationHint)
-        val hint = assertNotNull(mapped.firstLetterHint)
+        // Fixture translation is untagged, so the first-letter hint is the only one.
+        val hint = assertIs<StudyHint.FirstLetter>(mapped.hints.hints.single()).hint
         assertEquals('g', hint.letter)
         assertEquals(8, hint.letterCount)
         assertEquals(7, hint.dotCount)
@@ -436,9 +613,10 @@ class StudySessionMapperTest {
 
         val mapped = assertIs<StudyCardUiState.Cloze>(sessionCard.toStudyCardUiState(emptySet()))
 
-        // Tagged translation: highlight the answer word in the translation hint, no first-letter hint.
-        assertNull(mapped.firstLetterHint)
-        val hint = assertNotNull(mapped.translationHint)
+        // Tagged translation: the first hint highlights the answer word in it, the next is the letter.
+        assertEquals(2, mapped.hints.hints.size)
+        assertIs<StudyHint.FirstLetter>(mapped.hints.hints[1])
+        val hint = assertIs<StudyHint.Translation>(mapped.hints.hints[0]).cloze
         assertEquals("It was so cosy.", hint.text)
         assertEquals(listOf(10..13), hint.answerRanges)
         assertEquals(true, hint.filled)
@@ -459,12 +637,18 @@ class StudySessionMapperTest {
 
         val mapped = assertIs<StudyCardUiState.Cloze>(sessionCard.toStudyCardUiState(emptySet()))
 
-        assertNull(mapped.translationHint)
-        val hint = assertNotNull(mapped.firstLetterHint)
+        val hint = assertIs<StudyHint.FirstLetter>(mapped.hints.hints[0]).hint
         assertEquals('g', hint.letter)
         // "gezellig" (lemma, 8) rather than "gezelliger" (inflected form, 10).
         assertEquals(8, hint.letterCount)
         assertEquals(7, hint.dotCount)
+        // The second step is the sentence the prompt translates, with the word blanked.
+        val sentence = assertIs<StudyHint.Example>(mapped.hints.hints[1])
+        assertEquals("Het was zo gezelliger.", sentence.cloze.text)
+        assertEquals(listOf(11..20), sentence.cloze.answerRanges)
+        assertEquals(false, sentence.cloze.filled)
+        assertNull(sentence.audioText, "A blanked sentence must not be spoken")
+        assertEquals(2, mapped.hints.hints.size)
     }
 
     @Test
@@ -482,8 +666,8 @@ class StudySessionMapperTest {
 
         assertEquals("Vergeet niet om je paspoort mee te nemen.", mapped.prompt.text)
         assertEquals(listOf(28..30, 35..39), mapped.prompt.answerRanges)
-        // Untagged fixture translation falls back to the lemma's first-letter hint.
-        val hint = assertNotNull(mapped.firstLetterHint)
+        // Untagged fixture translation: the first-letter hint comes first.
+        val hint = assertIs<StudyHint.FirstLetter>(mapped.hints.hints.first()).hint
         assertEquals('g', hint.letter)
         assertEquals(8, hint.letterCount)
         assertEquals(7, hint.dotCount)

@@ -8,6 +8,49 @@ import com.slovy.slovymovyapp.speech.RowAudioPhase
 
 data class FirstLetterHint(val letter: Char, val letterCount: Int, val dotCount: Int)
 
+/** One step of help a card's front can reveal. [analyticsName] is the `hint` value of STUDY_HINT_REVEALED. */
+sealed interface StudyHint {
+    val analyticsName: String
+
+    data class FirstLetter(val hint: FirstLetterHint) : StudyHint {
+        override val analyticsName: String get() = "first_letter"
+    }
+
+    /**
+     * An example sentence in the studied language. Where the word is the answer its ranges are
+     * blanked and the sentence stays silent; where the word is the prompt they are highlighted
+     * and [audioText] lets the learner hear the sentence.
+     */
+    data class Example(val cloze: StudyClozeTextUiState, val audioText: String?) : StudyHint {
+        override val analyticsName: String get() = "example"
+    }
+
+    /** The cloze sentence in the translation language, with the answer's counterpart highlighted. */
+    data class Translation(val cloze: StudyClozeTextUiState) : StudyHint {
+        override val analyticsName: String get() = "translation"
+    }
+
+    data class Synonyms(val words: List<String>) : StudyHint {
+        override val analyticsName: String get() = "synonyms"
+    }
+}
+
+/** The hints of one card front, revealed one at a time in list order. */
+data class StudyHintsUiState(
+    val hints: List<StudyHint> = emptyList(),
+    val revealedCount: Int = 0,
+) {
+    val revealed: List<StudyHint>
+        get() = hints.take(revealedCount)
+
+    val next: StudyHint?
+        get() = hints.getOrNull(revealedCount)
+
+    /** Null when every hint is already shown. */
+    fun withNextRevealed(): StudyHintsUiState? =
+        if (next == null) null else copy(revealedCount = revealedCount + 1)
+}
+
 sealed interface StudySessionUiState {
     data class Loading(
         val progress: StudySessionProgressUiState? = null,
@@ -50,6 +93,9 @@ object StudyAudioKeys {
     /** The card's word: the front prompt and the back headline are the same speaker. */
     const val WORD: String = "word"
 
+    /** The example sentence a front hint offers to play. */
+    const val HINT_EXAMPLE: String = "hint#ex"
+
     fun example(senseAudioKey: String, index: Int): String = "$senseAudioKey#ex$index"
 
     /**
@@ -91,12 +137,29 @@ sealed interface StudyCardUiState {
     val activeSenseId: String?
         get() = null
 
+    /** The typed card has none here: its next-letter hint lives in its input state. */
+    val hints: StudyHintsUiState
+        get() = StudyHintsUiState()
+
+    /** This card with one more hint shown; null when it has none left. */
+    fun withNextHintRevealed(): StudyCardUiState? {
+        val next = hints.withNextRevealed() ?: return null
+        return when (this) {
+            is Recognition -> copy(hints = next)
+            is Production -> copy(hints = next)
+            is Cloze -> copy(hints = next)
+            is Listening -> copy(hints = next)
+            is Typed -> null
+        }
+    }
+
     data class Recognition(
         override val id: String,
         override val chipLabel: UiText,
         val promptWord: String,
         val promptAudioText: String? = promptWord,
         val mode: StudyRecognitionMode,
+        override val hints: StudyHintsUiState = StudyHintsUiState(),
         override val senses: List<StudyCardSenseUiState> = emptyList(),
         override val activeSenseId: String? = null,
         override val back: StudyCardBackUiState,
@@ -107,8 +170,7 @@ sealed interface StudyCardUiState {
         override val chipLabel: UiText,
         val promptLabel: UiText,
         val promptText: String,
-        val firstLetterHint: FirstLetterHint? = null,
-        val firstLetterHintRevealed: Boolean = false,
+        override val hints: StudyHintsUiState = StudyHintsUiState(),
         val isDefinitionPrompt: Boolean = false,
         override val senses: List<StudyCardSenseUiState> = emptyList(),
         override val activeSenseId: String? = null,
@@ -119,10 +181,7 @@ sealed interface StudyCardUiState {
         override val id: String,
         override val chipLabel: UiText,
         val prompt: StudyClozeTextUiState,
-        val firstLetterHint: FirstLetterHint? = null,
-        val firstLetterHintRevealed: Boolean = false,
-        val translationHint: StudyClozeTextUiState? = null,
-        val translationHintRevealed: Boolean = false,
+        override val hints: StudyHintsUiState = StudyHintsUiState(),
         override val senses: List<StudyCardSenseUiState> = emptyList(),
         override val activeSenseId: String? = null,
         override val back: StudyCardBackUiState,
@@ -132,6 +191,7 @@ sealed interface StudyCardUiState {
         override val id: String,
         override val chipLabel: UiText,
         val promptAudioText: String,
+        override val hints: StudyHintsUiState = StudyHintsUiState(),
         override val senses: List<StudyCardSenseUiState> = emptyList(),
         override val activeSenseId: String? = null,
         override val back: StudyCardBackUiState,
