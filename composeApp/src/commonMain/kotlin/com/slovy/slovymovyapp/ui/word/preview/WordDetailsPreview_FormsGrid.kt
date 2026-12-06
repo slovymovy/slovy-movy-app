@@ -33,7 +33,7 @@ private fun resolveFormsViews(
     scheme: ConjugationScheme,
     taggedForms: List<Pair<List<String>, String>>
 ): List<FormsSchemeView> {
-    val forms = taggedForms.map { (tags, form) -> SchemeInputForm(tags = tags, form = form, FormSource.NATIVE) }
+    val forms = taggedForms.map { [tags, form] -> SchemeInputForm(tags = tags, form = form, FormSource.NATIVE) }
     return scheme.views.map { view ->
         FormsSchemeView(
             view = view,

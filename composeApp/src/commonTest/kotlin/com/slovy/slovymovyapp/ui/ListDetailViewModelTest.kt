@@ -374,7 +374,7 @@ class ListDetailViewModelTest : BaseTest() {
         assertNotNull(item.sense, "Row must keep the locally resolved sense after a failed repair")
         assertNull(item.error, "A failed translation repair must not surface an error on the row")
         assertTrue(
-            item.sense?.translations?.get(TARGET).isNullOrEmpty(),
+            item.sense.translations[TARGET].isNullOrEmpty(),
             "Sense stays without the translation when the fetch fails",
         )
         assertEquals(senseRef.senseId.toString(), item.senseId)

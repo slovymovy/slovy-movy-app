@@ -23,7 +23,7 @@ kotlin {
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
     }
 
-    androidLibrary {
+    android {
         namespace = "com.slovy.slovymovyapp"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {
@@ -67,7 +67,7 @@ kotlin {
 
     sourceSets {
         val sharedAndroidTestDir = "src/androidTest/kotlin"
-        val desktopMain by getting
+        val desktopMain = getByName("desktopMain")
         androidMain.dependencies {
             implementation(libs.compose.ui.tooling.preview)
             implementation(libs.compose.ui.tooling)
@@ -119,7 +119,7 @@ kotlin {
             implementation(libs.kotlinx.coroutinesTest)
         }
         desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
+            implementation(libs.compose.desktop)
             implementation(libs.kotlinx.coroutinesSwing)
             implementation(libs.sqldelight.sqliteDriver)
             implementation(libs.ktor.client.cio)

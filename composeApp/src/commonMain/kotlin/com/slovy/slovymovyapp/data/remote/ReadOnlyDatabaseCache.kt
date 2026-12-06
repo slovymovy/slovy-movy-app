@@ -78,7 +78,7 @@ class ReadOnlyDatabaseCache(private val platform: PlatformDbSupport) {
         postCloseAction: suspend () -> T,
     ): T = rwLock.write {
         val removed = synchronized(mapLock) { dictionaries.remove(lang) }
-        removed?.let { runCatching { it.driver.close() } }
+        removed?.let { val _ = runCatching { it.driver.close() } }
         postCloseAction()
     }
 
@@ -88,7 +88,7 @@ class ReadOnlyDatabaseCache(private val platform: PlatformDbSupport) {
         postCloseAction: suspend () -> T,
     ): T = rwLock.write {
         val removed = synchronized(mapLock) { translations.remove(src to tgt) }
-        removed?.let { runCatching { it.driver.close() } }
+        removed?.let { val _ = runCatching { it.driver.close() } }
         postCloseAction()
     }
 
@@ -105,7 +105,7 @@ class ReadOnlyDatabaseCache(private val platform: PlatformDbSupport) {
             }
             list
         }
-        drivers.forEach { runCatching { it.close() } }
+        drivers.forEach { val _ = runCatching { it.close() } }
         postCloseAction()
     }
 
@@ -118,7 +118,7 @@ class ReadOnlyDatabaseCache(private val platform: PlatformDbSupport) {
             translations.clear()
             list
         }
-        drivers.forEach { runCatching { it.close() } }
+        drivers.forEach { val _ = runCatching { it.close() } }
         postCloseAction()
     }
 

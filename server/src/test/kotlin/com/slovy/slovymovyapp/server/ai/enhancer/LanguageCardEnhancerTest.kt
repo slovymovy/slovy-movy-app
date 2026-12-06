@@ -27,7 +27,7 @@ class LanguageCardEnhancerTest : BaseLLMTest() {
                 seed = 42,
                 model = model,
                 maxOutputTokens = 2048,
-                fast = true
+                fast = FastMode.FAST
             )
 
             assertTrue(response.entries.isNotEmpty(), "Provider $providerType should return entries")

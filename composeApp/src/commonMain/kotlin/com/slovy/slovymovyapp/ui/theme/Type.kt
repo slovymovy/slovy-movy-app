@@ -7,7 +7,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.unit.sp
 
 val MaterialTheme.serifFontFamily: FontFamily
@@ -25,7 +25,7 @@ val MaterialTheme.serifFontFamily: FontFamily
  */
 val MaterialTheme.uiItalic: FontStyle
     @Composable get() =
-        if (Locale.current.language in SCRIPTS_WITHOUT_ITALIC) FontStyle.Normal else FontStyle.Italic
+        if (LocalLocale.current.language in SCRIPTS_WITHOUT_ITALIC) FontStyle.Normal else FontStyle.Italic
 
 private val SCRIPTS_WITHOUT_ITALIC = setOf("zh", "ja", "ko")
 

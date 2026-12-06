@@ -467,11 +467,15 @@ Keep `SchemaConverter.toPlainMap` order-preserving: structured outputs generate 
 `properties` map makes a model write examples before the definition they illustrate and answer with hollow but
 schema-valid cards. `SchemaConverterTest` pins that order.
 
-`AiAttempt.fast` turns on the provider's fast mode for the whole chain: the same model served faster at a premium
-price. It becomes Anthropic `speed: fast` (beta `fast-mode-2026-02-01`), OpenAI `service_tier: fast` and Gemini
-`serviceTier: priority`, and is only sent for a model with `ModelInfo.supportsFast`: Anthropic answers 400 for
-Sonnet, Haiku and Fable 5.1, while OpenAI quietly serves GPT-5.x as `priority` and the nano models as `default`. It never changes
-the answer, so it is passed next to the provider parameters rather than inside them and stays out of the cache keys.
+`AiAttempt.fast` is the fastest serving the chain pays for, a `FastMode`: the same model and answer, served faster at
+a premium price. `FAST` becomes Anthropic `speed: fast` (beta `fast-mode-2026-02-01`), OpenAI `service_tier: fast` and
+Gemini `serviceTier: priority`. `ULTRAFAST` is OpenAI `service_tier: ultrafast`, which only the Responses API takes, so
+`OpenAI.openAICompletion` switches from Chat Completions to it for that mode; the Responses API has no `seed`. A request
+is capped by `ModelInfo.fastModeFor` to the model's `maxFastMode`, so asking for more than a model has is safe:
+Anthropic answers 400 for Sonnet, Haiku and Fable 5.1, and OpenAI serves GPT-5.x `fast` as `priority` and the nano
+models as `default`. The mode never changes the answer, so it is passed next to the provider parameters rather than
+inside them and stays out of the cache keys. `GET /word` takes a `nofast` query parameter; any value switches every
+attempt of that request to `FastMode.OFF`.
 
 Provider-specific translations of `AIParameters`:
 

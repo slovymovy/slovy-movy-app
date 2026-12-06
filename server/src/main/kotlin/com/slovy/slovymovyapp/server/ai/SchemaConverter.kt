@@ -82,7 +82,7 @@ object SchemaConverter {
                     val propsObj = value.jsonObject
                     val convertedProps = mutableMapOf<String, JsonElement>()
 
-                    propsObj.forEach { (propKey, propValue) ->
+                    propsObj.forEach { [propKey, propValue] ->
                         convertedProps[propKey] = convertJsonObjectToOpenAI(propValue.jsonObject)
                     }
 

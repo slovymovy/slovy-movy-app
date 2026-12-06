@@ -17,7 +17,7 @@ class RuConjugationSchemeTest : BaseTest() {
 
     @Test
     fun russianSnapshots_matchExpectedTables() = runBlocking {
-        val (mgr, repo) = createSnapshotRepository()
+        val [mgr, repo] = createSnapshotRepository()
         try {
             mgr.ensureDictionary(Language.RUSSIAN)
 

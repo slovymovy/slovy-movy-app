@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import com.slovy.slovymovyapp.data.Language
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStage
 import com.slovy.slovymovyapp.data.learning.stats.StatsPipelineStageId
@@ -116,7 +116,7 @@ internal fun currentLocalDate(clock: Clock): LocalDate =
 @Composable
 internal fun formatCount(value: Int, isLoading: Boolean): String {
     if (isLoading) return "--"
-    return formatCountForLanguage(value, Locale.current.language)
+    return formatCountForLanguage(value, LocalLocale.current.language)
 }
 
 internal fun formatCount(value: Int, isLoading: Boolean, language: String): String {

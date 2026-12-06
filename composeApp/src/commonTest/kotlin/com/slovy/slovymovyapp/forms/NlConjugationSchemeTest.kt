@@ -187,7 +187,7 @@ class NlConjugationSchemeTest : BaseTest() {
 
     @Test
     fun dutchSnapshots_matchExpectedTables() = runBlocking {
-        val (mgr, repo) = createSnapshotRepository()
+        val [mgr, repo] = createSnapshotRepository()
         try {
             mgr.ensureDictionary(Language.DUTCH)
 

@@ -158,7 +158,7 @@ fun main(args: Array<String>) {
             }
         } finally {
             serverDbManager.finishDictionaryBulkInsert(lang)
-            translationSourceByTarget.forEach { (to, from) ->
+            translationSourceByTarget.forEach { [to, from] ->
                 serverDbManager.finishTranslationBulkInsert(from, to)
             }
         }

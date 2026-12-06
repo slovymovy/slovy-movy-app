@@ -23,7 +23,7 @@ class ProcessedSchemaTest {
         files.forEach { file ->
             try {
                 val content = file.readText()
-                json.decodeFromString<LanguageCardResponse>(content)
+                val _ = json.decodeFromString<LanguageCardResponse>(content)
             } catch (t: Throwable) {
                 fail("Failed to parse: ${file.path} -> ${t::class.simpleName}: ${t.message}")
             }

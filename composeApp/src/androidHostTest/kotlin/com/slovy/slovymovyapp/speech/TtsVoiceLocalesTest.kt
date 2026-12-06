@@ -41,7 +41,7 @@ class TtsVoiceLocalesTest {
             Locale("chi", "CHN") to "zh",
             Locale("nld", "NLD") to "nl",
         )
-        for ((spoken, wanted) in cases) {
+        for ([spoken, wanted] in cases) {
             val wantedLocale = Locale.Builder().setLanguage(wanted).build()
             assertTrue(
                 TtsVoiceLocales.matches(voice("voice", spoken), wantedLocale),
@@ -61,7 +61,7 @@ class TtsVoiceLocalesTest {
 
     @Test
     fun rejectsOtherLanguages() {
-        assertFalse(TtsVoiceLocales.matches(voice("nl-nl", Locale("nl", "NL")), english), "nl_NL must not match en")
+        assertFalse(TtsVoiceLocales.matches(voice("nl-nl", Locale.forLanguageTag("nl-NL")), english), "nl_NL must not match en")
         @Suppress("DEPRECATION")
         val threeLetterDutch = Locale("nld", "NLD")
         assertFalse(TtsVoiceLocales.matches(voice("nl", threeLetterDutch), english), "nld_NLD must not match en")
@@ -91,7 +91,7 @@ class TtsVoiceLocalesTest {
             setOf(
                 voice("en-us-b", Locale.US),
                 voice("en-us-a", Locale.US),
-                voice("nl-nl", Locale("nl", "NL"), features = setOf("notInstalled")),
+                voice("nl-nl", Locale.forLanguageTag("nl-NL"), features = setOf("notInstalled")),
             )
         )
         assertEquals(

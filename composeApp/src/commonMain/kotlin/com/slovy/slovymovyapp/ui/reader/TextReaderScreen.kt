@@ -597,7 +597,7 @@ private fun FrequencyLegend() {
             FreqBand.entries.forEach { band ->
                 // Each label is a mini chip with the same background wash the passage words
                 // get, so the legend reads exactly like the highlighting it explains.
-                val (bg, _) = colorsForBand(band)
+                val [bg, _] = colorsForBand(band)
                 Text(
                     text = bandLabel(band),
                     style = TextStyle(

@@ -108,15 +108,15 @@ class DataDbManagerTest : BaseTest() {
             q.insertForm(Uuid.random(), cafeIdPost, "CAFÉS", "cafes", FormSource.NATIVE)
 
             // normalized prefix range
-            val (loStart, loEnd) = prefixRange("lo*")
+            val [loStart, loEnd] = prefixRange("lo*")
             val lemmasLo = q.selectLemmasNormalizedLike("en", loStart, loEnd, 20).executeAsList().map { it.lemma }
             assertEquals(listOf("Love"), lemmasLo, "lemma prefix lo should match 'Love'")
 
-            val (beStart, beEnd) = prefixRange("be*")
+            val [beStart, beEnd] = prefixRange("be*")
             val lemmasBe = q.selectLemmasNormalizedLike("en", beStart, beEnd, 20).executeAsList().map { it.lemma }
             assertTrue(lemmasBe.contains("Be"), "lemma prefix be should contain 'Be'")
 
-            val (cafStart, cafEnd) = prefixRange("caf*")
+            val [cafStart, cafEnd] = prefixRange("caf*")
             val lemmasCaf = q.selectLemmasNormalizedLike("en", cafStart, cafEnd, 20).executeAsList().map { it.lemma }
             assertEquals(listOf("Café"), lemmasCaf, "normalized prefix caf should match 'Café'")
 
@@ -133,7 +133,7 @@ class DataDbManagerTest : BaseTest() {
             assertEquals("CAFÉS", cafesEq[0].form, "Original stored form should be returned")
 
             // JOIN prefix (forms prefix, normalized)
-            val (lovStart, lovEnd) = prefixRange("lov*")
+            val [lovStart, lovEnd] = prefixRange("lov*")
             val lovLike = q.selectLemmasFromFormsNormalizedLike("en", lovStart, lovEnd, 20).executeAsList()
             assertEquals(2, lovLike.size, "lov* should match two forms of 'Love'")
             assertTrue(lovLike.all { it.lemma == "Love" }, "Both matches should belong to 'Love'")
@@ -141,7 +141,7 @@ class DataDbManagerTest : BaseTest() {
             assertEquals(setOf("loved", "loving"), lovForms, "Matched forms should be 'loved' and 'loving'")
 
             // LIMIT parameter behavior (request only 1 row)
-            val (lStart, lEnd) = prefixRange("l*")
+            val [lStart, lEnd] = prefixRange("l*")
             val limited = q.selectLemmasFromFormsNormalizedLike("en", lStart, lEnd, 1).executeAsList()
             assertEquals(1, limited.size, "LIMIT should restrict result count to 1")
         } finally {
@@ -168,7 +168,7 @@ class DataDbManagerTest : BaseTest() {
                 mgr.withDictionaryReadOnly(Language.ENGLISH) { db ->
                     val q = db.dictionaryQueries
 
-                    val (buStart, buEnd) = prefixRange("bu*")
+                    val [buStart, buEnd] = prefixRange("bu*")
                     val lemmaLike =
                         q.selectLemmasNormalizedLike("en", buStart, buEnd, 20).executeAsList().map { it.lemma }
                     assertTrue(lemmaLike.isNotEmpty(), "English dictionary should contain lemmas starting with 'bu'")
@@ -475,7 +475,7 @@ class DataDbManagerTest : BaseTest() {
             Language.POLISH to Language.DUTCH
         )
 
-        for ((src, tgt) in pairs) {
+        for ([src, tgt] in pairs) {
             // Clean up in case a previous test left files
             runBlocking { mgr.deleteTranslation(src, tgt) }
             assertFalse(

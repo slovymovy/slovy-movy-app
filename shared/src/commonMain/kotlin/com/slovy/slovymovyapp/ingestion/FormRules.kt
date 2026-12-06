@@ -33,7 +33,7 @@ class IngestibleForms private constructor(private val language: LanguageFormRule
         entryPos: String,
         forms: List<Pair<ExtractedWordForm, FormSource>>
     ): List<Pair<ExtractedWordForm, FormSource>> {
-        val unique = forms.distinctBy { (f, source) -> FormKey(f.form, stripAccents(f.form), f.tags.toSet(), source) }
+        val unique = forms.distinctBy { [f, source] -> FormKey(f.form, stripAccents(f.form), f.tags.toSet(), source) }
         return language.dropRepeated(entryPos, unique)
     }
 
@@ -249,7 +249,7 @@ object GermanFormRules : LanguageFormRules {
         val nativeCells = cells.filter { it.second == FormSource.NATIVE }.map { nounCell(it.first.tags) }
             .filterTo(mutableSetOf()) { it.isNotEmpty() }
         val keptTexts = mutableSetOf<String>()
-        return cells.filter { (f, source) ->
+        return cells.filter { [f, source] ->
             val searchOnly = source == FormSource.EN && nounCell(f.tags) in nativeCells
             keptTexts.add(f.form) || !searchOnly
         }
@@ -348,9 +348,9 @@ private fun dropRepeatedCells(
     forms: List<Pair<ExtractedWordForm, FormSource>>,
     cellOf: (List<String>) -> Set<String>
 ): List<Pair<ExtractedWordForm, FormSource>> {
-    val cells = forms.map { (f, _) -> f.form to cellOf(f.tags) }
+    val cells = forms.map { [f, _] -> f.form to cellOf(f.tags) }
     return forms.filterIndexed { i, _ ->
-        val (text, cell) = cells[i]
+        val [text, cell] = cells[i]
         cells.indices.none { j ->
             j != i && cells[j].first == text && cells[j].second.containsAll(cell) &&
                 (cells[j].second.size > cell.size || j < i)
@@ -370,10 +370,10 @@ private fun dropCoveredEnglishForms(
     englishGrammar: (List<String>) -> Set<String>
 ): List<Pair<ExtractedWordForm, FormSource>> {
     val native = mutableMapOf<String, MutableList<Set<String>>>()
-    forms.filter { it.second == FormSource.NATIVE }.forEach { (f, _) ->
+    forms.filter { it.second == FormSource.NATIVE }.forEach { [f, _] ->
         native.getOrPut(f.form.trim()) { mutableListOf() } += nativeGrammar(f.tags)
     }
-    return forms.filterNot { (f, source) ->
+    return forms.filterNot { [f, source] ->
         source == FormSource.EN && native[f.form.trim()].orEmpty().any { it.containsAll(englishGrammar(f.tags)) }
     }
 }

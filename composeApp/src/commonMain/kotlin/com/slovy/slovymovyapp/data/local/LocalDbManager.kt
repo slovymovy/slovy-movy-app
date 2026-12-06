@@ -146,18 +146,18 @@ class LocalDbManager(private val platform: PlatformDbSupport) {
 
     suspend fun closeAll() = rwLock.write {
         synchronized(holderLock) {
-            dictionaryHolder?.driver?.let { runCatching { it.close() } }
+            dictionaryHolder?.driver?.let { val _ = runCatching { it.close() } }
             dictionaryHolder = null
-            translationHolder?.driver?.let { runCatching { it.close() } }
+            translationHolder?.driver?.let { val _ = runCatching { it.close() } }
             translationHolder = null
         }
     }
 
     suspend fun deleteAll() = rwLock.write {
         synchronized(holderLock) {
-            dictionaryHolder?.driver?.let { runCatching { it.close() } }
+            dictionaryHolder?.driver?.let { val _ = runCatching { it.close() } }
             dictionaryHolder = null
-            translationHolder?.driver?.let { runCatching { it.close() } }
+            translationHolder?.driver?.let { val _ = runCatching { it.close() } }
             translationHolder = null
         }
 

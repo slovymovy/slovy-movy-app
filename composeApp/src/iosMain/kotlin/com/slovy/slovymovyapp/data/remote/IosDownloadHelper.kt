@@ -179,7 +179,7 @@ internal suspend fun nsUrlSessionDownload(
     }
     val session = NSURLSession.sessionWithConfiguration(config, delegate = delegate, delegateQueue = null)
     val request = NSMutableURLRequest.requestWithURL(nsUrl)
-    headers.forEach { (k, v) -> request.setValue(v, forHTTPHeaderField = k) }
+    headers.forEach { [k, v] -> request.setValue(v, forHTTPHeaderField = k) }
     val task = session.downloadTaskWithRequest(request)
 
     cont.invokeOnCancellation {

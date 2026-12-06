@@ -354,7 +354,7 @@ class DictionaryRepositoryTest : BaseTest() {
             assertFalse(mgr.hasTranslation(Language.ENGLISH, Language.RUSSIAN), "RO translation should not exist")
 
             // Get a real sense ID from the RO dictionary
-            val (lemmaRowId, firstLemmaPosId, senseId) = runBlocking {
+            val [lemmaRowId, firstLemmaPosId, senseId] = runBlocking {
                 mgr.withDictionaryReadOnly(Language.ENGLISH) { roDb ->
                     val lemmaRow = roDb.dictionaryQueries.selectLemmasByWord("en", "simultaneously")
                         .executeAsList().firstOrNull()
@@ -528,7 +528,7 @@ class DictionaryRepositoryTest : BaseTest() {
             assertTrue(platform.fileExists(dictPath), "Dictionary file should exist: $dictPath")
 
             // A real sense ID from the read-only dictionary, as a curated list would reference.
-            val (lemmaRowId, firstLemmaPosId, senseId) = runBlocking {
+            val [lemmaRowId, firstLemmaPosId, senseId] = runBlocking {
                 mgr.withDictionaryReadOnly(Language.ENGLISH) { roDb ->
                     val lemmaRow = roDb.dictionaryQueries.selectLemmasByWord("en", "simultaneously")
                         .executeAsList().firstOrNull()

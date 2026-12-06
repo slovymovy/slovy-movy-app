@@ -106,7 +106,7 @@ class FormsMappingByPosTest {
             .flatMap { it.senses }
             .map { it.senseId }
             .toSet()
-        return entries.filter { (entry, _) ->
+        return entries.filter { [entry, _] ->
             entry.senses.any { sense -> processedSenseIds.contains(sense.senseId.toString()) }
         }
     }

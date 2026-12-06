@@ -25,6 +25,6 @@ internal fun vibrantColorsForList(id: String, isDark: Boolean): Pair<Color, Colo
         Pair(Color(0xFF8B6E7C), Color(0xFFFBF4F8)) to Pair(Color(0xFF6A5360), Color(0xFFF2E2EA)), // 6 Mauve
         Pair(Color(0xFF3A4A5C), Color(0xFFE8EEF5)) to Pair(Color(0xFF2A3848), Color(0xFFD4DCE8)), // 7 Ink
     )
-    val (light, dark) = slots[(h % 8L).toInt()]
+    val [light, dark] = slots[(h % 8L).toInt()]
     return if (isDark) dark else light
 }

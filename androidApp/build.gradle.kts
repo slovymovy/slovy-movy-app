@@ -78,10 +78,10 @@ android {
 
     sourceSets {
         getByName("debug") {
-            res.srcDirs("src/debug/res")
+            res.directories.add("src/debug/res")
         }
         getByName("minifiedTest") {
-            res.srcDirs("src/debug/res")
+            res.directories.add("src/debug/res")
         }
     }
 

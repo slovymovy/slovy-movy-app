@@ -3167,7 +3167,7 @@ private fun StudyRatingButton(
     onRate: (StudyRating) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val (containerColor, contentColor) = colorsForRating(option.rating)
+    val [containerColor, contentColor] = colorsForRating(option.rating)
     Surface(
         modifier = modifier
             .height(56.dp)

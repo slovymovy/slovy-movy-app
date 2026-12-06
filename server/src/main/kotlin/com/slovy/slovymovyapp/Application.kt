@@ -13,6 +13,7 @@ import com.slovy.slovymovyapp.server.ServerJson
 import com.slovy.slovymovyapp.server.ai.AIProvider
 import com.slovy.slovymovyapp.server.ai.AnthropicProvider
 import com.slovy.slovymovyapp.server.ai.CLAUDE_OPUS_5_5
+import com.slovy.slovymovyapp.server.ai.FastMode
 import com.slovy.slovymovyapp.server.ai.GEMINI_3_8_FLASH
 import com.slovy.slovymovyapp.server.ai.GeminiProvider
 import com.slovy.slovymovyapp.server.ai.OpenAIProvider
@@ -45,6 +46,7 @@ import org.kohsuke.github.GHFileNotFoundException
 import org.kohsuke.github.HttpException
 import org.slf4j.event.Level
 import java.nio.file.Files
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 const val updateRepoPath = "/internal/update-repo/"
@@ -86,8 +88,8 @@ fun Application.module() {
     val db: AppDatabase = ServerDbManager(Files.createTempDirectory("openwords").toFile()).openApp()
     val repo = SettingsRepository(db)
     val listsLoader = LanguageListsLoader()
-    val bundleCache = TtlCache<LanguageListsBundle>(loader = listsLoader::load)
-    val versionCache = TtlCache<String>(loader = listsLoader::loadVersion)
+    val bundleCache = TtlCache(loader = listsLoader::load)
+    val versionCache = TtlCache(loader = listsLoader::loadVersion)
 
     install(CallLogging) {
         level = Level.INFO
@@ -195,6 +197,8 @@ fun Application.module() {
             val lang = call.parameters["lang"]
             val word = call.parameters["word"]
             val push = call.parameters["push"]
+            // Any value turns the fast modes off for this request, for callers that are in no hurry.
+            val allowFast = call.request.queryParameters["nofast"].isNullOrBlank()
             val translationsParam = call.request.queryParameters["translations"]
 
             if (lang.isNullOrBlank() || word.isNullOrBlank()) {
@@ -213,7 +217,7 @@ fun Application.module() {
 
             // A target this learning language is not translated into is dropped rather than
             // rejected, so a client released before a pair was narrowed still gets the base chunk.
-            val (requestedLangCodes, droppedLangCodes) = parseTranslationCodes(translationsParam)
+            val [requestedLangCodes, droppedLangCodes] = parseTranslationCodes(translationsParam)
                 .partition { DbExtractEnhancerUtils.isRequestableTranslationTarget(learningLanguage, it) }
             if (droppedLangCodes.isNotEmpty()) {
                 call.application.environment.log.warn(
@@ -228,7 +232,7 @@ fun Application.module() {
 
             try {
                 // Step 1: Prepare base data before starting the stream so we can still return errors
-                val baseResult = loadBaseWordData(lang, word, logger = call.application.environment.log)
+                val baseResult = loadBaseWordData(lang, word, allowFast = allowFast, logger = call.application.environment.log)
 
                 // Step 2: Stream results as NDJSON (base, then translated if available)
                 //
@@ -256,6 +260,7 @@ fun Application.module() {
                                 lang = lang,
                                 word = word,
                                 requestedLangCodes = requestedLangCodes,
+                                allowFast = allowFast,
                                 logger = streamLogger
                             )
 
@@ -389,7 +394,7 @@ fun Application.module() {
 
                 // Check if file exists and handle accordingly
                 try {
-                    val (existingContent, sha) = GitHubClient.loadWordsContentFromPushBranch(lang, word)
+                    val [existingContent, sha] = GitHubClient.loadWordsContentFromPushBranch(lang, word)
                     val existing = ServerJson.strict.decodeFromString(
                         LanguageCardResponse.serializer(),
                         existingContent
@@ -562,7 +567,7 @@ internal suspend fun <T> raceWithFallback(
         // Wait for primary with timeout
         var primaryFailed = false
         val primaryResult = try {
-            withTimeoutOrNull(timeoutMs) {
+            withTimeoutOrNull(timeoutMs.milliseconds) {
                 primaryJob.await()
             }
         } catch (e: CancellationException) {
@@ -609,6 +614,7 @@ internal suspend fun <T> raceWithFallback(
                         try {
                             primaryJob.await()
                         } catch (_: Throwable) {
+                            ensureActive()
                             fallbackJob.await()
                         }
                     }
@@ -623,15 +629,14 @@ internal suspend fun <T> raceWithFallback(
 
 /**
  * One attempt in the AI fallback chain: which provider to ask, with which model, how much
- * reasoning to pay for, and whether to pay for the provider's fast mode. [name] is what the logs
- * call it.
+ * reasoning to pay for, and the fastest serving to pay for. [name] is what the logs call it.
  */
 private data class AiAttempt(
     val name: String,
     val provider: AIProvider,
     val model: String,
     val reasoningBudget: Int,
-    val fast: Boolean
+    val fast: FastMode
 )
 
 /**
@@ -639,13 +644,18 @@ private data class AiAttempt(
  * translation enhancement use the same chain, so a model change lands in one place.
  */
 private fun aiFallbackChain(): List<AiAttempt> = listOf(
-    AiAttempt("OpenAI", OpenAIProvider(), ChatModel.GPT_5_4.asString(), reasoningBudget = 900, fast = true),
-    AiAttempt("Gemini", GeminiProvider(), GEMINI_3_8_FLASH, reasoningBudget = 1, fast = true),
-    AiAttempt("Anthropic", AnthropicProvider(), CLAUDE_OPUS_5_5, reasoningBudget = 900, fast = true)
+    AiAttempt("OpenAI", OpenAIProvider(), ChatModel.GPT_5_4.asString(), reasoningBudget = 900, fast = FastMode.FAST),
+    AiAttempt("Gemini", GeminiProvider(), GEMINI_3_8_FLASH, reasoningBudget = 1, fast = FastMode.FAST),
+    AiAttempt("Anthropic", AnthropicProvider(), CLAUDE_OPUS_5_5, reasoningBudget = 900, fast = FastMode.FAST)
 )
 
-/** The chain with the providers that have no credentials configured dropped. */
-private fun availableAiAttempts(): List<AiAttempt> = aiFallbackChain().filter { it.provider.isAvailable() }
+/**
+ * The chain with the providers that have no credentials configured dropped, and with every fast
+ * mode switched off unless [allowFast].
+ */
+private fun availableAiAttempts(allowFast: Boolean): List<AiAttempt> = aiFallbackChain()
+    .filter { it.provider.isAvailable() }
+    .map { if (allowFast) it else it.copy(fast = FastMode.OFF) }
 
 /**
  * Runs [block] against [attempts] in order through [raceWithFallback]: the first attempt starts
@@ -683,9 +693,10 @@ private suspend fun <T> raceAttempts(
 private suspend fun enhanceWithAI(
     lang: String,
     word: String,
+    allowFast: Boolean,
     logger: Logger
 ): LanguageCardResponse {
-    val attempts = availableAiAttempts()
+    val attempts = availableAiAttempts(allowFast)
     if (attempts.isEmpty()) {
         throw IllegalStateException("No AI provider available")
     }
@@ -728,11 +739,16 @@ private data class EnhancedTranslations(
     val mergedLangCodes: List<String>
 )
 
-private suspend fun loadBaseWordData(lang: String, word: String, logger: Logger): WordProcessResult {
+private suspend fun loadBaseWordData(
+    lang: String,
+    word: String,
+    allowFast: Boolean,
+    logger: Logger
+): WordProcessResult {
     var wasProcessed = false
     val response = try {
         // Try push branch first (contains latest updates)
-        val (content, _) = GitHubClient.loadWordsContentFromPushBranch(lang, word)
+        val [content, _] = GitHubClient.loadWordsContentFromPushBranch(lang, word)
         ServerJson.lenient.decodeFromString(LanguageCardResponse.serializer(), content)
     } catch (_: GHFileNotFoundException) {
         // Fall back to main branch
@@ -741,7 +757,7 @@ private suspend fun loadBaseWordData(lang: String, word: String, logger: Logger)
             ServerJson.lenient.decodeFromString(LanguageCardResponse.serializer(), content)
         } catch (_: GHFileNotFoundException) {
             wasProcessed = true
-            enhanceWithAI(lang, word, logger = logger)
+            enhanceWithAI(lang, word, allowFast = allowFast, logger = logger)
         }
     }
     return WordProcessResult(response = response, wasProcessed = wasProcessed)
@@ -777,6 +793,7 @@ private suspend fun addMissingTranslations(
     lang: String,
     word: String,
     requestedLangCodes: List<String>,
+    allowFast: Boolean,
     logger: Logger
 ): TranslationResult {
     if (requestedLangCodes.isEmpty()) return TranslationResult(response, updated = false)
@@ -797,7 +814,7 @@ private suspend fun addMissingTranslations(
 
     // The two bail-outs below look exactly like a successful "nothing to translate" from the
     // client's side - base chunk, no translated chunk - so each has to say why it gave up.
-    val attempts = availableAiAttempts()
+    val attempts = availableAiAttempts(allowFast)
     if (attempts.isEmpty()) {
         logger.error("No AI provider configured; cannot translate $lang/$word into $missingLangCodes")
         return TranslationResult(response, updated = false)
@@ -864,7 +881,7 @@ private suspend fun enhanceWithTranslations(
     }
 
     val mergedLangCodes = mutableListOf<String>()
-    for ((targetLangCode, translationResponse) in translationResults) {
+    for ([targetLangCode, translationResponse] in translationResults) {
         updatedResponse = translationEnhancer.mergeTranslationData(
             originalCard = updatedResponse,
             translationResponse = translationResponse,

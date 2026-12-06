@@ -26,7 +26,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -55,7 +55,7 @@ internal fun ActivityCard(
 ) {
     val week = state.weekActivity
     val previous = state.previousWeekActivity
-    val countLanguage = Locale.current.language
+    val countLanguage = LocalLocale.current.language
     val unitStyle = SpanStyle(
         fontFamily = MaterialTheme.serifFontFamily,
         fontStyle = MaterialTheme.uiItalic,
@@ -143,7 +143,7 @@ private fun WeekSwitcher(
     state: StatsUiState,
     onStepWeek: (Int) -> Unit,
 ) {
-    val languageTag = Locale.current.toLanguageTag()
+    val languageTag = LocalLocale.current.toLanguageTag()
     val weekEnd = state.weekStart.plus(StatsService.DAYS_IN_WEEK - 1, DateTimeUnit.DAY)
     val range = stringResource(
         Res.string.stats_week_range,
@@ -334,7 +334,7 @@ private fun activityDurationValue(minutes: Int, isLoading: Boolean, unitStyle: S
     if (isLoading) return AnnotatedString(LOADING_VALUE)
     val parts = ShortDuration.parts(minutes).map { part -> part.value to stringResource(part.unit) }
     return buildAnnotatedString {
-        parts.forEachIndexed { index, (value, unit) ->
+        parts.forEachIndexed { index, [value, unit] ->
             if (index > 0) append(" ")
             append(if (minutes == 0) EMPTY_VALUE else value.toString())
             append(" ")

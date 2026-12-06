@@ -139,8 +139,8 @@ object SpellingChecker {
         return SpellingDiff(
             missed = target.indices.filterTo(linkedSetOf()) { it !in matched.target },
             accentOnly = matched.pairs
-                .filter { (i, j) -> typed[i] != target[j] }
-                .mapTo(linkedSetOf()) { (_, j) -> j },
+                .filter { [i, j] -> typed[i] != target[j] }
+                .mapTo(linkedSetOf()) { [_, j] -> j },
             extra = typed.indices.filterTo(linkedSetOf()) { it !in matched.source },
             related = shared >= RELATED_MIN_SHARED_LETTERS && shared >= shorter * RELATED_MIN_SHARE,
         )

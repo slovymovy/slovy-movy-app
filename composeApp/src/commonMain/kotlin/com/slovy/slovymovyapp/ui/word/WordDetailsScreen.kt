@@ -232,7 +232,7 @@ private fun WordDetailUiState.Content.mergeStateFrom(
                     sense.copy(
                         expanded = previousSense.expanded,
                         examplesExpanded = previousSense.examplesExpanded,
-                        languageExpanded = sense.languageExpanded.mapValues { (language, value) ->
+                        languageExpanded = sense.languageExpanded.mapValues { [language, value] ->
                             previousSense.languageExpanded[language] ?: value
                         }
                     )

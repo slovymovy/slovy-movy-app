@@ -61,7 +61,7 @@ class AllLanguagesIngestionIntegrationTest {
                 val entriesForForms = selectEntriesForForms(raw)
                 // Only keep entries whose POS exists in processed entries (forms map by POS)
                 val processedPosSet = processed.entries.mapNotNull { mapPos(it.pos) }.toSet()
-                val entriesUsedByProcessedPos = entriesForForms.filter { (entry, _) ->
+                val entriesUsedByProcessedPos = entriesForForms.filter { [entry, _] ->
                     val pos = mapPos(entry.pos)
                     pos != null && processedPosSet.contains(pos)
                 }
@@ -76,7 +76,7 @@ class AllLanguagesIngestionIntegrationTest {
 
                 val expectedFormsByPos = entriesUsedByProcessedPos
                     .groupBy { it.entry.pos.lowercase() }
-                    .mapValues { (_, entries) ->
+                    .mapValues { [_, entries] ->
                         entries.flatMap { (entry, source) ->
                             entry.forms.map { f ->
                                 FormKey(f.form, stripAccents(f.form), f.tags.toSet(), source)
@@ -92,7 +92,7 @@ class AllLanguagesIngestionIntegrationTest {
 
                     // Group lemma_pos rows by POS — a POS may have multiple rows for homographs
                     val lemmaPosGroupedByPos = lemmaPosRows.groupBy { it.pos.name.lowercase() }
-                    lemmaPosGroupedByPos.forEach { (posKey, posRows) ->
+                    lemmaPosGroupedByPos.forEach { [posKey, posRows] ->
                         val expectedForPos = expectedFormsByPos[posKey].orEmpty()
                         if (expectedForPos.isNotEmpty()) {
                             // Combine forms from all lemma_pos rows for this POS

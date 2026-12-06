@@ -16,7 +16,7 @@ version = rootProject.extra["versionName"] as String
 
 @OptIn(ExperimentalKotlinGradlePluginApi::class)
 kotlin {
-    androidLibrary {
+    android {
         namespace = "com.slovy.slovymovyapp.shared"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {

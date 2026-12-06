@@ -66,7 +66,7 @@ class EnConjugationSchemeTest : BaseTest() {
 
     @Test
     fun englishSnapshots_matchExpectedTables() = runBlocking {
-        val (mgr, repo) = createSnapshotRepository()
+        val [mgr, repo] = createSnapshotRepository()
         try {
             mgr.ensureDictionary(Language.ENGLISH)
 

@@ -60,7 +60,7 @@ class SessionService(
                     excludedFamilies = excludedFamilies,
                 )
                 putMetric("candidates", candidates.size.toLong())
-                for ((card, priorityScore) in candidates) {
+                for ([card, priorityScore] in candidates) {
                     attemptedCandidates += 1
                     val sessionCard = loadUntilTerminal(card, sourceOnlyEnabled) {
                         loadingEmissions += 1
@@ -282,7 +282,7 @@ class SessionService(
     ): SessionCard? {
         val sessionCardFlow = loadSessionCard(card, sourceOnlyEnabled) ?: return null
         return sessionCardFlow
-            .onEach { (result, sessionCard) ->
+            .onEach { [result, sessionCard] ->
                 if (sessionCard != null && result.isFetchLoading()) {
                     onLoadingEmission()
                     emit(sessionCard)
@@ -291,7 +291,7 @@ class SessionService(
             // Terminal means the fetch finished, whether or not a playable variant emerged: an
             // interim emission may still lack the translations that make a variant playable,
             // and burying on it would punish a card whose data was seconds away.
-            .first { (result, _) -> !result.isFetchLoading() }
+            .first { [result, _] -> !result.isFetchLoading() }
             .second
     }
 
@@ -347,8 +347,8 @@ class SessionService(
 
         return candidates
             .map { it to priority(it, now, recentReviews) }
-            .filter { (_, score) -> score > -HARD_EXCLUDE / 2 }
-            .sortedByDescending { (_, score) -> score }
+            .filter { [_, score] -> score > -HARD_EXCLUDE / 2 }
+            .sortedByDescending { [_, score] -> score }
     }
 
     private fun priority(card: Card, now: Long, recentReviews: List<SelectRecentReviewedCards>): Double {

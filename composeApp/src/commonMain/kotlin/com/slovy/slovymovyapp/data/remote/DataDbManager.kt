@@ -239,7 +239,7 @@ class DataDbManager(
         } catch (_: Throwable) {
             false
         } finally {
-            runCatching { driver.close() }
+            val _ = runCatching { driver.close() }
         }
     }
 

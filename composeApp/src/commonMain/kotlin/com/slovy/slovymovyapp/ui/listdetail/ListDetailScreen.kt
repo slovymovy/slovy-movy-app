@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
@@ -208,11 +209,11 @@ fun ListDetailContent(
         headerItemCount = 1,
         onPrefetchVisible = onPrefetchVisible,
     )
-    val localeCode = androidx.compose.ui.text.intl.Locale.current.language
+    val localeCode = LocalLocale.current.language
     val title = list.title[localeCode] ?: list.title["en"] ?: list.id
     val subtitle = list.subtitle[localeCode] ?: list.subtitle["en"] ?: ""
     val wordCount = list.senseIds.size
-    val (bgColor, fgColor) = vibrantColorsForList(list.id, isDark)
+    val [bgColor, fgColor] = vibrantColorsForList(list.id, isDark)
     val showTitleInBar by remember(scrollState) {
         derivedStateOf { scrollState.firstVisibleItemIndex > 0 }
     }
@@ -494,7 +495,7 @@ internal fun WordListEmblem(fgColor: Color, modifier: Modifier) {
             Triple(16f, 62f, 64f),
             Triple(16f, 44f, 42f),
             Triple(16f, 26f, 26f),
-        ).forEach { (x, y, w) ->
+        ).forEach { [x, y, w] ->
             drawRoundRect(
                 color = fgColor,
                 topLeft = Offset(x * scale, y * scale),

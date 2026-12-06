@@ -39,7 +39,7 @@ class LocalDbManagerTest : BaseTest() {
             q.insertLemmaPos(lemmaPos, lemmaId, DictionaryPos.NOUN)
 
             // Read back and verify
-            val (start, end) = prefixRange("testword")
+            val [start, end] = prefixRange("testword")
             val results = q.selectLemmasNormalizedLike("en", start, end, 10).executeAsList()
             assertEquals(1, results.size, "Should find inserted lemma")
             assertEquals("TestWord", results[0].lemma)
@@ -110,7 +110,7 @@ class LocalDbManagerTest : BaseTest() {
             // Second open - read data
             val mgr2 = LocalDbManager(platform)
             val db2 = mgr2.openLocalDictionary()
-            val (start, end) = prefixRange("persistent")
+            val [start, end] = prefixRange("persistent")
             val results = db2.dictionaryQueries.selectLemmasNormalizedLike("en", start, end, 10).executeAsList()
             assertEquals(1, results.size, "Data should persist after reopen")
             assertEquals("Persistent", results[0].lemma)

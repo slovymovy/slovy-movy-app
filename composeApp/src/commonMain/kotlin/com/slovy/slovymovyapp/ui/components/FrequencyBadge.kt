@@ -30,7 +30,7 @@ fun FrequencyBadge(
     frequency: SenseFrequency,
     modifier: Modifier = Modifier
 ) {
-    val (backgroundColor, textColor) = colorsForFrequency(frequency)
+    val [backgroundColor, textColor] = colorsForFrequency(frequency)
 
     Surface(
         modifier = modifier,
@@ -55,7 +55,7 @@ fun CompactFrequencyBadge(
     frequency: SenseFrequency,
     modifier: Modifier = Modifier
 ) {
-    val (backgroundColor, textColor) = colorsForFrequency(frequency)
+    val [backgroundColor, textColor] = colorsForFrequency(frequency)
 
     Surface(
         modifier = modifier,

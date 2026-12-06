@@ -94,13 +94,13 @@ class JsonIngestionBuilder(
         val raw = json.decodeFromString(ExtractedWordData.serializer(), rawJson)
         val processed = json.decodeFromString(LanguageCardResponse.serializer(), processedJson)
 
-        val (skipped, translationOps) = dictDb.transactionWithResult {
+        val [skipped, translationOps] = dictDb.transactionWithResult {
             val dictQ = dictDb.dictionaryQueries
             ingestRawOnlyInternal(raw, dictQ)
             ingestProcessedOverRawInternal(processed, raw.word, raw.langCode, dictQ)
         }
 
-        translationOps.forEach { (target, actions) ->
+        translationOps.forEach { [target, actions] ->
             val trDb = translationDbProvider(raw.langCode, target)
             trDb.transaction { actions.forEach { op -> trDb.translationQueries.op() } }
         }
@@ -132,17 +132,17 @@ class JsonIngestionBuilder(
             parsedInputs.forEach { payload ->
                 ingestRawOnlyInternal(payload.raw, dictQ)
                 if (payload.processed != null) {
-                    val (_, ops) = ingestProcessedOverRawInternal(
+                    val [_, ops] = ingestProcessedOverRawInternal(
                         payload.processed, payload.raw.word, payload.raw.langCode, dictQ
                     )
-                    ops.forEach { (target, actions) ->
+                    ops.forEach { [target, actions] ->
                         translationOpsByTarget.getOrPut(target) { mutableListOf() }.addAll(actions)
                     }
                 }
             }
         }
 
-        translationOpsByTarget.forEach { (target, actions) ->
+        translationOpsByTarget.forEach { [target, actions] ->
             val trDb = translationDbProvider(sourceLang, target)
             val trQ = trDb.translationQueries
             trDb.transaction {
@@ -177,7 +177,7 @@ class JsonIngestionBuilder(
             ingestProcessedOverRawInternal(processed, word, langCode, dictDb.dictionaryQueries)
         }
 
-        result.second.forEach { (target, actions) ->
+        result.second.forEach { [target, actions] ->
             val trDb = translationDbProvider(langCode, target)
             val trQ = trDb.translationQueries
             trDb.transaction {
@@ -211,7 +211,7 @@ class JsonIngestionBuilder(
         val translationOpsByTarget =
             ingestTranslationsOnlyInternal(processed, word, langCode, dictDb.dictionaryQueries)
 
-        translationOpsByTarget.forEach { (target, actions) ->
+        translationOpsByTarget.forEach { [target, actions] ->
             val trDb = translationDbProvider(langCode, target)
             val trQ = trDb.translationQueries
             trDb.transaction {
@@ -267,7 +267,7 @@ class JsonIngestionBuilder(
         val nativeKey = LANG_TO_SOURCE_FILE[raw.langCode]!!
         val enWiktionarySourceKey = LANG_TO_SOURCE_FILE[Language.ENGLISH.code]!!
 
-        val allEntriesWithSourceFile = raw.sourceFileToEntries.flatMap { (src, entries) ->
+        val allEntriesWithSourceFile = raw.sourceFileToEntries.flatMap { [src, entries] ->
             entries.map { EntryWithSourceFile(it, src, ingestibleForms.of(it)) }
         }
 
@@ -314,7 +314,7 @@ class JsonIngestionBuilder(
             .filterKeys { it != null }
             .mapKeys { it.key!! }
 
-        byPos.forEach { (pos, entriesForPos) ->
+        byPos.forEach { [pos, entriesForPos] ->
             val nativeWithForms = entriesForPos.filter { it.sourceFile == nativeSource && it.forms.isNotEmpty() }
             val nativeNoForms = entriesForPos.filter { it.sourceFile == nativeSource && it.forms.isEmpty() }
             val nonNativeEntries = entriesForPos.filter { it.sourceFile != nativeSource }
@@ -426,7 +426,7 @@ class JsonIngestionBuilder(
         // Include POS even when the entry has no forms to avoid skipping POS in processed-over-raw ingestion.
         val lemmaPosMapping = collectLemmaPosMapping(langCode, entriesSelection)
 
-        lemmaPosMapping.entries.forEach { (pos, lemmaPosId) ->
+        lemmaPosMapping.entries.forEach { [pos, lemmaPosId] ->
             dictQ.insertLemmaPos(
                 id = lemmaPosId,
                 lemma_id = baseLemmaId,
@@ -876,10 +876,10 @@ class JsonIngestionBuilder(
         val lemmaPosIdToEntryPos = mutableMapOf<Uuid, String>()
         entries.forEach { (entry, source) ->
             val lemmaPosId = entryIdToLemmaPosId[uuidParse(entry.entryId)] ?: return@forEach
-            lemmaPosIdToEntryPos.getOrPut(lemmaPosId) { entry.entry.pos }
+            if (lemmaPosId !in lemmaPosIdToEntryPos) lemmaPosIdToEntryPos[lemmaPosId] = entry.entry.pos
             lemmaPosIdToForms.getOrPut(lemmaPosId) { mutableListOf() } += entry.forms.map { it to source }
         }
-        return lemmaPosIdToForms.mapValues { (lemmaPosId, forms) ->
+        return lemmaPosIdToForms.mapValues { [lemmaPosId, forms] ->
             ingestibleForms.merge(lemmaPosIdToEntryPos.getValue(lemmaPosId), forms)
         }
     }
@@ -888,8 +888,8 @@ class JsonIngestionBuilder(
         dictQ: DictionaryQueries,
         lemmaPosIdToForms: Map<Uuid, List<Pair<ExtractedWordForm, FormSource>>>
     ) {
-        lemmaPosIdToForms.forEach { (lemmaPosId, forms) ->
-            forms.forEach { (f, source) ->
+        lemmaPosIdToForms.forEach { [lemmaPosId, forms] ->
+            forms.forEach { [f, source] ->
                 val formId = uuidParse(f.formId.toString())
                 dictQ.insertForm(
                     form_id = formId,

@@ -30,7 +30,7 @@ class TranslationEnhancer {
      * @param maxOutputTokens Maximum tokens in output (null = auto-calculate as 4x input tokens)
      * @param topP Top-p sampling parameter
      * @param verbosity Verbosity level for GPT-5 series
-     * @param fast Ask for the provider's fast mode where the model has one
+     * @param fast The fastest serving to ask for; a model is served at most at its own maximum
      * @param cache AI cache implementation (defaults to NoOpAICache)
      * @param retryStrategy Retry strategy (defaults to NoRetryStrategy)
      */
@@ -47,14 +47,14 @@ class TranslationEnhancer {
         maxOutputTokens: Int? = null,
         topP: Float = 1.0f,
         verbosity: String? = null,
-        fast: Boolean = false,
+        fast: FastMode = FastMode.OFF,
         cache: AICache = NoOpAICache,
         retryStrategy: RetryStrategy = NoRetryStrategy
     ): TranslationResponse {
         // Notes first, so they may themselves use $TARGET_LANG.
         val processedSystemPrompt = systemPrompt
-            .replace("\$INPUT_NOTES", targetLanguageNotes)
-            .replace("\$TARGET_LANG", targetLanguageName)
+            .replace($$"$INPUT_NOTES", targetLanguageNotes)
+            .replace($$"$TARGET_LANG", targetLanguageName)
         val schema = buildTranslationSchema(request)
         val inputJson = Json.encodeToString(TranslationRequest.serializer(), request)
 

@@ -131,7 +131,7 @@ class LemmaRecovery internal constructor(
             onProgress(LemmaRecoveryProgress(activeLemmas.values.firstOrNull(), completed, total, failed))
         }
 
-        groupsToRecover.map { (key, groupItems) ->
+        groupsToRecover.map { [key, groupItems] ->
             async {
                 groupSemaphore.withPermit {
                     var failedGroup = false
@@ -163,7 +163,7 @@ class LemmaRecovery internal constructor(
         groups: Map<LemmaGroupKey, List<RecoverableSense>>,
     ): Map<LemmaGroupKey, List<RecoverableSense>> {
         val byLanguage = groups.entries.groupBy({ it.key.language }) { it.key to it.value }
-        val recoverableByLanguage: Map<Language, Set<String>> = byLanguage.mapValues { (language, entries) ->
+        val recoverableByLanguage: Map<Language, Set<String>> = byLanguage.mapValues { [language, entries] ->
             if (!hasDownloadedDictionary(language)) return@mapValues emptySet()
 
             val normalizedLemmas = entries.map { it.first.normalizedLemma }.toSet()
@@ -172,7 +172,7 @@ class LemmaRecovery internal constructor(
             val remainingForTranslationCheck = normalizedLemmas - lemmasMissingDictionary
             val senseIdsByLemma = entries
                 .filter { it.first.normalizedLemma in remainingForTranslationCheck }
-                .associate { (key, items) -> key.normalizedLemma to items.map { it.senseId }.toSet() }
+                .associate { [key, items] -> key.normalizedLemma to items.map { it.senseId }.toSet() }
 
             val translationTargets = translationTargetsProvider(language)
                 .filter { it != language }

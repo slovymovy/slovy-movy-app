@@ -175,7 +175,7 @@ fun DownloadScreenContent(
         ) {
             Spacer(Modifier.height(AppSpacing.xxxl))
 
-            val (title, subtitle) = when (state) {
+            val [title, subtitle] = when (state) {
                 is DownloadUiState.ReadyToDownload ->
                     stringResource(Res.string.download_title_ready) to stringResource(Res.string.download_subtitle_ready)
 

@@ -144,7 +144,7 @@ class IntakeService(
             ) * 10
             IntakeRunMode.CONTINUE_NOW -> config.continueNowPendingLemmaLimit * 10
         }
-        val (extensions, newcomers) = learning
+        val [extensions, newcomers] = learning
             .selectPendingActivationLemmas(langCode, pendingLemmaLimit.toLong())
             .executeAsList()
             .partition { it.is_extension }
@@ -432,7 +432,7 @@ private fun skipSummary(skipped: List<SkipReason>): String =
             .eachCount()
             .entries
             .sortedBy { it.key.name }
-            .joinToString { (reason, count) -> "${reason.name}=$count" }
+            .joinToString { [reason, count] -> "${reason.name}=$count" }
     }
 
 private const val TAG: String = "IntakeService"

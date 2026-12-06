@@ -138,7 +138,7 @@ object Anthropic {
      * a safety refusal is a realistic answer for a dictionary, and server-side routing retries it
      * on a model picked for the refusal category instead of failing the word.
      *
-     * [fast] asks for fast mode (research preview, only the models flagged with `supportsFast`): the same model at a higher output
+     * [fast] asks for fast mode (research preview, only the models whose `maxFastMode` is not `OFF`): the same model at a higher output
      * speed and a premium price. It has its own rate limit, separate from the standard one.
      */
     fun anthropicCompletion(
@@ -251,7 +251,7 @@ class AnthropicProvider : AIProvider {
 
         val response = Anthropic.withClient { client ->
             retryStrategy.execute {
-                Anthropic.anthropicCompletion(client, anthropicParams, fast = parameters.fast && model.supportsFast)
+                Anthropic.anthropicCompletion(client, anthropicParams, fast = model.fastModeFor(parameters.fast) != FastMode.OFF)
             }
         }
 
@@ -269,7 +269,7 @@ class AnthropicProvider : AIProvider {
                 supportsVerbosity = false,
                 supportsSampling = false,
                 reasoningType = ReasoningType.EFFORT_LOW_TO_MAX,
-                supportsFast = true
+                maxFastMode = FastMode.FAST
             ),
             ModelInfo(
                 CLAUDE_SONNET_5_5, "Claude Sonnet 5.5", AIProviderType.ANTHROPIC,
@@ -298,7 +298,7 @@ class AnthropicProvider : AIProvider {
                 supportsVerbosity = false,
                 supportsSampling = false,
                 reasoningType = ReasoningType.EFFORT_LOW_TO_MAX,
-                supportsFast = true
+                maxFastMode = FastMode.FAST
             )
         )
     }
