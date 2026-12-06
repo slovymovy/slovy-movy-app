@@ -205,6 +205,27 @@ class GeminiProvider : AIProvider {
                 reasoningType = ReasoningType.TOKENS,
                 supportsFast = true
             ),
+            ModelInfo(
+                GEMINI_4_CARBON, "Gemini 4 Carbon", AIProviderType.GEMINI,
+                supportsTemperature = true,
+                supportsVerbosity = false,
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
+            ),
+            ModelInfo(
+                GEMINI_4_HYDROGEN, "Gemini 4 Hydrogen", AIProviderType.GEMINI,
+                supportsTemperature = true,
+                supportsVerbosity = false,
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
+            ),
+            ModelInfo(
+                GEMINI_4_NEON, "Gemini 4 Neon", AIProviderType.GEMINI,
+                supportsTemperature = true,
+                supportsVerbosity = false,
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
+            ),
         )
     }
 
@@ -239,3 +260,6 @@ const val GEMINI_3_6_FLASH = "gemini-3.6-flash"
 const val GEMINI_3_7_FLASH = "gemini-3.7-flash"
 const val GEMINI_3_8_FLASH = "gemini-3.8-flash"
 const val GEMINI_4_ARGON = "gemini-4-argon"
+const val GEMINI_4_CARBON = "gemini-4-carbon"
+const val GEMINI_4_HYDROGEN = "gemini-4-hydrogen"
+const val GEMINI_4_NEON = "gemini-4-neon"

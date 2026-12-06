@@ -194,15 +194,6 @@ class OpenAIProvider : AIProvider {
                 supportsFast = true
             ),
             ModelInfo(
-                ChatModel.O4_MINI.asString(),
-                "OpenAI o4-mini",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = false,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
-                supportsFast = true
-            ),
-            ModelInfo(
                 ChatModel.GPT_4_1.asString(),
                 "OpenAI 4.1",
                 AIProviderType.OPENAI,
@@ -302,6 +293,33 @@ class OpenAIProvider : AIProvider {
                 supportsFast = true
             ),
             ModelInfo(
+                ChatModel.GPT_6_1_TERRA.asString(),
+                "OpenAI gpt-6.1 terra",
+                AIProviderType.OPENAI,
+                supportsTemperature = false,
+                supportsVerbosity = true,
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
+            ),
+            ModelInfo(
+                ChatModel.GPT_6_2_SOL.asString(),
+                "OpenAI gpt-6.2 sol",
+                AIProviderType.OPENAI,
+                supportsTemperature = false,
+                supportsVerbosity = true,
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
+            ),
+            ModelInfo(
+                ChatModel.GPT_6_2_ASTRA.asString(),
+                "OpenAI gpt-6.2 astra",
+                AIProviderType.OPENAI,
+                supportsTemperature = false,
+                supportsVerbosity = true,
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
+            ),
+            ModelInfo(
                 ChatModel.GPT_6_SOL.asString(),
                 "OpenAI gpt-6 sol",
                 AIProviderType.OPENAI,
@@ -331,15 +349,6 @@ class OpenAIProvider : AIProvider {
             ModelInfo(
                 ChatModel.GPT_5_1.asString(),
                 "OpenAI gpt-5.1",
-                AIProviderType.OPENAI,
-                supportsTemperature = false,
-                supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
-                supportsFast = true
-            ),
-            ModelInfo(
-                ChatModel.GPT_5_1_MINI.asString(),
-                "OpenAI gpt-5.1-mini",
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,

@@ -138,7 +138,7 @@ object Anthropic {
      * a safety refusal is a realistic answer for a dictionary, and server-side routing retries it
      * on a model picked for the refusal category instead of failing the word.
      *
-     * [fast] asks for fast mode (research preview, Opus only): the same model at a higher output
+     * [fast] asks for fast mode (research preview, only the models flagged with `supportsFast`): the same model at a higher output
      * speed and a premium price. It has its own rate limit, separate from the standard one.
      */
     fun anthropicCompletion(
@@ -291,6 +291,14 @@ class AnthropicProvider : AIProvider {
                 supportsVerbosity = false,
                 supportsSampling = false,
                 reasoningType = ReasoningType.EFFORT_LOW_TO_MAX
+            ),
+            ModelInfo(
+                CLAUDE_FABLE_5_2, "Claude Fable 5.2", AIProviderType.ANTHROPIC,
+                supportsTemperature = false,
+                supportsVerbosity = false,
+                supportsSampling = false,
+                reasoningType = ReasoningType.EFFORT_LOW_TO_MAX,
+                supportsFast = true
             )
         )
     }
@@ -319,3 +327,4 @@ const val CLAUDE_OPUS_5_5 = "claude-opus-5-5"
 const val CLAUDE_SONNET_5_5 = "claude-sonnet-5-5"
 const val CLAUDE_HAIKU_5_5 = "claude-haiku-5-5"
 const val CLAUDE_FABLE_5_1 = "claude-fable-5-1"
+const val CLAUDE_FABLE_5_2 = "claude-fable-5-2"
