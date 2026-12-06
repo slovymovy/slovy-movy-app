@@ -622,14 +622,16 @@ internal suspend fun <T> raceWithFallback(
 }
 
 /**
- * One attempt in the AI fallback chain: which provider to ask, with which model and how much
- * reasoning to pay for. [name] is what the logs call it.
+ * One attempt in the AI fallback chain: which provider to ask, with which model, how much
+ * reasoning to pay for, and whether to pay for the provider's fast mode. [name] is what the logs
+ * call it.
  */
 private data class AiAttempt(
     val name: String,
     val provider: AIProvider,
     val model: String,
-    val reasoningBudget: Int
+    val reasoningBudget: Int,
+    val fast: Boolean
 )
 
 /**
@@ -637,9 +639,9 @@ private data class AiAttempt(
  * translation enhancement use the same chain, so a model change lands in one place.
  */
 private fun aiFallbackChain(): List<AiAttempt> = listOf(
-    AiAttempt("OpenAI", OpenAIProvider(), ChatModel.GPT_5_4.asString(), reasoningBudget = 900),
-    AiAttempt("Gemini", GeminiProvider(), GEMINI_3_8_FLASH, reasoningBudget = 1),
-    AiAttempt("Anthropic", AnthropicProvider(), CLAUDE_OPUS_5_5, reasoningBudget = 900)
+    AiAttempt("OpenAI", OpenAIProvider(), ChatModel.GPT_5_4.asString(), reasoningBudget = 900, fast = true),
+    AiAttempt("Gemini", GeminiProvider(), GEMINI_3_8_FLASH, reasoningBudget = 1, fast = true),
+    AiAttempt("Anthropic", AnthropicProvider(), CLAUDE_OPUS_5_5, reasoningBudget = 900, fast = true)
 )
 
 /** The chain with the providers that have no credentials configured dropped. */
@@ -700,7 +702,8 @@ private suspend fun enhanceWithAI(
             request = request,
             provider = attempt.provider,
             model = attempt.model,
-            reasoningBudget = attempt.reasoningBudget
+            reasoningBudget = attempt.reasoningBudget,
+            fast = attempt.fast
         )
     }
 }
@@ -906,7 +909,8 @@ private suspend fun translateInto(
             targetLanguageName = targetLangName,
             targetLanguageNotes = targetLangNotes,
             model = attempt.model,
-            reasoningBudget = attempt.reasoningBudget
+            reasoningBudget = attempt.reasoningBudget,
+            fast = attempt.fast
         )
     }
 }

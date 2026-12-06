@@ -10,6 +10,7 @@ import com.openai.models.ReasoningEffort
 import com.openai.models.ResponseFormatJsonSchema
 import com.openai.models.ResponseFormatJsonSchema.JsonSchema
 import com.openai.models.chat.completions.ChatCompletionCreateParams
+import com.openai.models.chat.completions.ChatCompletionCreateParams.ServiceTier
 import com.openai.models.chat.completions.ChatCompletionCreateParams.Verbosity
 import com.openai.models.chat.completions.ChatCompletionMessageParam
 import com.openai.models.chat.completions.ChatCompletionSystemMessageParam
@@ -64,7 +65,8 @@ object OpenAI {
 
     fun openAICompletion(
         client: OpenAIClient,
-        parameters: OpenAIParameters
+        parameters: OpenAIParameters,
+        fast: Boolean
     ): String {
         val messages = mutableListOf<ChatCompletionMessageParam>()
 
@@ -122,6 +124,10 @@ object OpenAI {
             requestBuilder.verbosity(Verbosity.of(parameters.verbosity.name.lowercase()))
         }
 
+        if (fast) {
+            requestBuilder.serviceTier(ServiceTier.FAST)
+        }
+
         val response = client.chat().completions().create(requestBuilder.build())
 
         val content = response.choices().firstOrNull()?.message()?.content()
@@ -167,7 +173,7 @@ class OpenAIProvider : AIProvider {
         }
 
         val response = retryStrategy.execute {
-            OpenAI.openAICompletion(client, openAIParams)
+            OpenAI.openAICompletion(client, openAIParams, fast = parameters.fast && model.supportsFast)
         }
 
         // Cache the response
@@ -184,7 +190,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.O4_MINI.asString(),
@@ -192,7 +199,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_4_1.asString(),
@@ -200,7 +208,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.NO
+                reasoningType = ReasoningType.NO,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_4O.asString(),
@@ -208,7 +217,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.NO
+                reasoningType = ReasoningType.NO,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_2.asString(),
@@ -216,7 +226,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_4.asString(),
@@ -224,7 +235,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_4_MINI.asString(),
@@ -232,7 +244,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_4_NANO.asString(),
@@ -248,7 +261,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_6_LUNA.asString(),
@@ -256,7 +270,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_6_SOL.asString(),
@@ -264,7 +279,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_6_TERRA.asString(),
@@ -272,7 +288,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
 
             ),
             ModelInfo(
@@ -281,7 +298,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_6_SOL.asString(),
@@ -289,7 +307,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_6_LUNA.asString(),
@@ -297,7 +316,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_6_ASTRA.asString(),
@@ -305,7 +325,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_1.asString(),
@@ -313,7 +334,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_1_MINI.asString(),
@@ -321,7 +343,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5.asString(),
@@ -329,7 +352,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_MINI.asString(),
@@ -337,7 +361,8 @@ class OpenAIProvider : AIProvider {
                 AIProviderType.OPENAI,
                 supportsTemperature = false,
                 supportsVerbosity = true,
-                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE
+                reasoningType = ReasoningType.HIGH_MEDIUM_LOW_MINIMAL_NONE,
+                supportsFast = true
             ),
             ModelInfo(
                 ChatModel.GPT_5_NANO.asString(),

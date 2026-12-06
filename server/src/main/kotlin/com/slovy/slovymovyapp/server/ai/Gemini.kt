@@ -42,7 +42,8 @@ object Gemini {
 
     fun geminiCompletion(
         client: Client,
-        parameters: GeminiParameters
+        parameters: GeminiParameters,
+        fast: Boolean
     ): String {
         // Build the API call
         val contents = listOf(
@@ -63,6 +64,7 @@ object Gemini {
             throw IllegalArgumentException("Either thinkingBudget or thinkingLevel must be provided")
         }
         val config = GenerateContentConfig.builder()
+            .apply { if (fast) serviceTier(ServiceTier.Known.PRIORITY) }
             .temperature(parameters.temperature)
             .seed(parameters.seed)
             .maxOutputTokens(parameters.maxOutputTokens)
@@ -135,7 +137,7 @@ class GeminiProvider : AIProvider {
 
         val response = client.use { cl ->
             retryStrategy.execute {
-                Gemini.geminiCompletion(cl, geminiParams)
+                Gemini.geminiCompletion(cl, geminiParams, fast = parameters.fast && model.supportsFast)
             }
         }
 
@@ -151,49 +153,57 @@ class GeminiProvider : AIProvider {
                 GEMINI_3_1_PRO_PREVIEW, "Gemini 3.1 Pro Preview", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
             ModelInfo(
                 GEMINI_3_1_FLASH_LITE, "Gemini 3.1 Flash Light", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
             ModelInfo(
                 GEMINI_3_5_FLASH_LITE, "Gemini 3.5 Flash Light", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
             ModelInfo(
                 GEMINI_3_5_FLASH, "Gemini 3.5 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
             ModelInfo(
                 GEMINI_3_6_FLASH, "Gemini 3.6 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
             ModelInfo(
                 GEMINI_3_7_FLASH, "Gemini 3.7 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
             ModelInfo(
                 GEMINI_3_8_FLASH, "Gemini 3.8 Flash", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
             ModelInfo(
                 GEMINI_4_ARGON, "Gemini 4 Argon", AIProviderType.GEMINI,
                 supportsTemperature = true,
                 supportsVerbosity = false,
-                reasoningType = ReasoningType.TOKENS
+                reasoningType = ReasoningType.TOKENS,
+                supportsFast = true
             ),
         )
     }

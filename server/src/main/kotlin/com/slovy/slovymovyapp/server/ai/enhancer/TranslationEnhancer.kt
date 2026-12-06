@@ -30,6 +30,7 @@ class TranslationEnhancer {
      * @param maxOutputTokens Maximum tokens in output (null = auto-calculate as 4x input tokens)
      * @param topP Top-p sampling parameter
      * @param verbosity Verbosity level for GPT-5 series
+     * @param fast Ask for the provider's fast mode where the model has one
      * @param cache AI cache implementation (defaults to NoOpAICache)
      * @param retryStrategy Retry strategy (defaults to NoRetryStrategy)
      */
@@ -46,6 +47,7 @@ class TranslationEnhancer {
         maxOutputTokens: Int? = null,
         topP: Float = 1.0f,
         verbosity: String? = null,
+        fast: Boolean = false,
         cache: AICache = NoOpAICache,
         retryStrategy: RetryStrategy = NoRetryStrategy
     ): TranslationResponse {
@@ -78,7 +80,8 @@ class TranslationEnhancer {
             systemPrompt = processedSystemPrompt,
             maxOutputTokens = effectiveMaxTokens,
             topP = topP,
-            verbosity = verbosity?.let { Verbosity.valueOf(it.uppercase()) }
+            verbosity = verbosity?.let { Verbosity.valueOf(it.uppercase()) },
+            fast = fast
         )
 
         val response = provider.complete(

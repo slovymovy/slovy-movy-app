@@ -412,6 +412,8 @@ the last-shown kind. `ExamplePicker` favors examples that were not seen recently
 explicit `LOADING`/`READY`/`ERROR` states and load-error reasons so UI can distinguish retry from skip.
 
 The formats page explains all six formats and offers one per-language switch for source-only definitions.
+For a language with no translation languages every other format needs a translation, so the page shows them as
+unavailable and the definitions card as the one format in use, with no switch.
 When off, review selection prefers a ready bilingual variant of the same card and falls back to the source
 definition when necessary. Intake, unlock rules and statistics operate on the usual card families.
 
@@ -464,6 +466,12 @@ JSON Schema that OpenAI strict mode and Anthropic structured outputs both take, 
 Keep `SchemaConverter.toPlainMap` order-preserving: structured outputs generate fields in schema order, so a reordered
 `properties` map makes a model write examples before the definition they illustrate and answer with hollow but
 schema-valid cards. `SchemaConverterTest` pins that order.
+
+`AiAttempt.fast` turns on the provider's fast mode for the whole chain: the same model served faster at a premium
+price. It becomes Anthropic `speed: fast` (beta `fast-mode-2026-02-01`), OpenAI `service_tier: fast` and Gemini
+`serviceTier: priority`, and is only sent for a model with `ModelInfo.supportsFast`: Anthropic answers 400 for
+anything but Opus, while OpenAI quietly serves GPT-5.x as `priority` and the nano models as `default`. It never changes
+the answer, so it is passed next to the provider parameters rather than inside them and stays out of the cache keys.
 
 Provider-specific translations of `AIParameters`:
 

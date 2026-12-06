@@ -137,10 +137,14 @@ object Anthropic {
      * `fallbacks` is on because the ingested words include vulgar and otherwise sensitive entries:
      * a safety refusal is a realistic answer for a dictionary, and server-side routing retries it
      * on a model picked for the refusal category instead of failing the word.
+     *
+     * [fast] asks for fast mode (research preview, Opus only): the same model at a higher output
+     * speed and a premium price. It has its own rate limit, separate from the standard one.
      */
     fun anthropicCompletion(
         client: AnthropicClient,
-        parameters: AnthropicParameters
+        parameters: AnthropicParameters,
+        fast: Boolean
     ): String {
         val outputConfig = BetaOutputConfig.builder()
             .apply { parameters.effort?.let { effort(BetaOutputConfig.Effort.of(it.name.lowercase())) } }
@@ -159,6 +163,12 @@ object Anthropic {
             .outputConfig(outputConfig)
             .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
             .fallbacksDefault()
+
+        if (fast) {
+            requestBuilder
+                .addBeta(AnthropicBeta.FAST_MODE_2026_02_01)
+                .speed(MessageCreateParams.Speed.FAST)
+        }
 
         parameters.parts.forEach { requestBuilder.addUserMessage(it) }
 
@@ -241,7 +251,7 @@ class AnthropicProvider : AIProvider {
 
         val response = Anthropic.withClient { client ->
             retryStrategy.execute {
-                Anthropic.anthropicCompletion(client, anthropicParams)
+                Anthropic.anthropicCompletion(client, anthropicParams, fast = parameters.fast && model.supportsFast)
             }
         }
 
@@ -258,7 +268,8 @@ class AnthropicProvider : AIProvider {
                 supportsTemperature = false,
                 supportsVerbosity = false,
                 supportsSampling = false,
-                reasoningType = ReasoningType.EFFORT_LOW_TO_MAX
+                reasoningType = ReasoningType.EFFORT_LOW_TO_MAX,
+                supportsFast = true
             ),
             ModelInfo(
                 CLAUDE_SONNET_5_5, "Claude Sonnet 5.5", AIProviderType.ANTHROPIC,

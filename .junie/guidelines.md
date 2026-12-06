@@ -412,6 +412,8 @@ the last-shown kind. `ExamplePicker` favors examples that were not seen recently
 explicit `LOADING`/`READY`/`ERROR` states and load-error reasons so UI can distinguish retry from skip.
 
 The formats page explains all six formats and offers one per-language switch for source-only definitions.
+For a language with no translation languages every other format needs a translation, so the page shows them as
+unavailable and the definitions card as the one format in use, with no switch.
 When off, review selection prefers a ready bilingual variant of the same card and falls back to the source
 definition when necessary. Intake, unlock rules and statistics operate on the usual card families.
 
@@ -451,7 +453,7 @@ with `server/` as its working directory, so the key files a server test falls ba
 rather than failing them.
 
 AI providers implement the common `AIProvider` contract with caching/retry support. `aiFallbackChain()` in
-`Application.kt` is the single list of attempts both base and translation enhancement follow - Gemini, then OpenAI,
+`Application.kt` is the single list of attempts both base and translation enhancement follow - OpenAI, then Gemini,
 then Anthropic, each with its own model and reasoning budget. `raceAttempts` drops the providers with no credentials,
 then nests `raceWithFallback` over what is left: the first attempt starts immediately, each later one joins after
 `AI_FALLBACK_TIMEOUT_MS` or the failure of the attempts before it, the first success wins, and the losers are
@@ -464,6 +466,12 @@ JSON Schema that OpenAI strict mode and Anthropic structured outputs both take, 
 Keep `SchemaConverter.toPlainMap` order-preserving: structured outputs generate fields in schema order, so a reordered
 `properties` map makes a model write examples before the definition they illustrate and answer with hollow but
 schema-valid cards. `SchemaConverterTest` pins that order.
+
+`AiAttempt.fast` turns on the provider's fast mode for the whole chain: the same model served faster at a premium
+price. It becomes Anthropic `speed: fast` (beta `fast-mode-2026-02-01`), OpenAI `service_tier: fast` and Gemini
+`serviceTier: priority`, and is only sent for a model with `ModelInfo.supportsFast`: Anthropic answers 400 for
+anything but Opus, while OpenAI quietly serves GPT-5.x as `priority` and the nano models as `default`. It never changes
+the answer, so it is passed next to the provider parameters rather than inside them and stays out of the cache keys.
 
 Provider-specific translations of `AIParameters`:
 

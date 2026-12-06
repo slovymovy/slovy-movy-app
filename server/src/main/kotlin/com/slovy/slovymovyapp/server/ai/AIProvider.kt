@@ -22,7 +22,13 @@ data class AIParameters(
     val systemPrompt: String,
     val maxOutputTokens: Int = 32768,
     val topP: Float = 1.0f,
-    val verbosity: Verbosity? // Supported on GPT-5 series now only
+    val verbosity: Verbosity?, // Supported on GPT-5 series now only
+    /**
+     * Ask for the provider's faster, premium-priced serving of the same model: Anthropic `speed: fast`,
+     * OpenAI `service_tier: fast`, Gemini `serviceTier: priority`. Only reaches the wire for a model
+     * with [ModelInfo.supportsFast]; the answer is the same either way, so it is not part of a cache key.
+     */
+    val fast: Boolean = false
 )
 
 enum class AIProviderType {
@@ -149,4 +155,6 @@ data class ModelInfo(
      * tool offering them has nothing to send.
      */
     @SerialName("support_sampling") val supportsSampling: Boolean = true,
+    /** Whether the model can be served in the provider's fast mode, see [AIParameters.fast]. */
+    @SerialName("support_fast") val supportsFast: Boolean = false,
 )
