@@ -11,6 +11,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 class SettingsRepository(private val db: AppDatabase) {
@@ -132,6 +133,24 @@ class SettingsRepository(private val db: AppDatabase) {
                 db.settingsQueries.insertSetting(key, JsonObject(formats.orEmpty() + (language.code to JsonPrimitive(enabled))))
                 enabled
             }
+        }
+    }
+
+    /** The ids of the tags applied on the last save in [language]; `TagsRepository` resolves them. */
+    suspend fun getRememberedTagIds(language: Language): List<String> {
+        val stored = getById(Setting.Name.REMEMBERED_TAGS)?.value as? JsonObject
+        return (stored?.get(language.code) as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+    }
+
+    suspend fun setRememberedTagIds(language: Language, tagIds: List<String>) = withContext(Dispatchers.IO) {
+        db.settingsQueries.transaction {
+            val key = Setting.Name.REMEMBERED_TAGS
+            val stored = db.settingsQueries.selectById(key).executeAsOneOrNull()?.json_value as? JsonObject
+            db.settingsQueries.insertSetting(
+                key,
+                JsonObject(stored.orEmpty() + (language.code to JsonArray(tagIds.map { JsonPrimitive(it) }))),
+            )
         }
     }
 

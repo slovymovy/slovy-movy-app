@@ -1,0 +1,22 @@
+-- User tags on saved meanings: a tag per learning language, linked many-to-many to senses.
+-- sense_tag.sense_id is a BLOB like card.sense_id, so card queries can filter by tag directly.
+CREATE TABLE tag (
+  id BLOB NOT NULL PRIMARY KEY,
+  lang_code TEXT NOT NULL,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE UNIQUE INDEX idx_tag_lang_name_key
+ON tag(lang_code, name_key);
+
+CREATE TABLE sense_tag (
+  tag_id BLOB NOT NULL,
+  sense_id BLOB NOT NULL,
+  PRIMARY KEY (tag_id, sense_id)
+);
+
+CREATE INDEX idx_sense_tag_sense
+ON sense_tag(sense_id);

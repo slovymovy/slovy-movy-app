@@ -8,7 +8,9 @@ import com.slovy.slovymovyapp.data.settings.Setting
 import com.slovy.slovymovyapp.db.AppDatabase
 import com.slovy.slovymovyapp.db.Card
 import com.slovy.slovymovyapp.db.Review_log
+import com.slovy.slovymovyapp.db.Sense_tag
 import com.slovy.slovymovyapp.db.Settings
+import com.slovy.slovymovyapp.db.Tag
 import com.slovy.slovymovyapp.dictionary.*
 import com.slovy.slovymovyapp.translation.Example_translation
 import com.slovy.slovymovyapp.translation.Sense_target_definition
@@ -54,6 +56,13 @@ object DatabaseProvider {
             ratingAdapter = ratingFsrsAdapter(),
             variant_kindAdapter = enumOrdinalAdapter(),
             state_beforeAdapter = enumOrdinalAdapter(),
+        ),
+        tagAdapter = Tag.Adapter(
+            idAdapter = UuidByteArrayColumnAdapter(),
+        ),
+        sense_tagAdapter = Sense_tag.Adapter(
+            tag_idAdapter = UuidByteArrayColumnAdapter(),
+            sense_idAdapter = UuidByteArrayColumnAdapter(),
         ),
     )
 

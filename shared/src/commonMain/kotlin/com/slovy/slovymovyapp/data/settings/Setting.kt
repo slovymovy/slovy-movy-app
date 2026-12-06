@@ -35,5 +35,12 @@ data class Setting(
         STUDY_AUTOPLAY,
         SPELLING_BACKFILL_DONE,
         STUDY_FORMATS,
+
+        /**
+         * Per learning language, the ids of the tags applied on the last save, which the next
+         * save reuses; `TagsRepository` resolves them. Not synced anywhere, but part of `app.db`,
+         * so an app data export carries it.
+         */
+        REMEMBERED_TAGS,
     }
 }
