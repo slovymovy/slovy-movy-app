@@ -2,6 +2,7 @@
 agp = "9.5.3"
 anthropicJava = "3.17.0"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 appVersionBase = "1.4"
 android-minSdk = "24"
 android-targetSdk = "37"
